@@ -1024,7 +1024,7 @@ $('vec-go').addEventListener('click', () => {
   }
   vecDialog.close();
   toast(vecResult.shapes > 1
-    ? `${vecResult.shapes} şekil eklendi. Renklerini değiştirmek için Katmanlar’dan tek tek seçebilirsin.`
+    ? `${vecResult.shapes} şekil grup olarak eklendi. Renkleri tek tek değiştirmek için önce Grubu çöz (Ctrl+Shift+G).`
     : 'Şekil eklendi. Nokta düzenle (A) ile inceltebilir, rengini Dolgu’dan değiştirebilirsin.');
 });
 $('vec-as-ref').addEventListener('click', async () => {
