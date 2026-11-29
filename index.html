@@ -348,13 +348,37 @@
           <h2>İkon ekle</h2>
           <span class="color" title="İkon rengi"><input type="color" id="icon-color" value="#ffffff" /><input class="hex" id="icon-hex" value="#FFFFFF" spellcheck="false" maxlength="7" /></span>
         </div>
+        <div class="seg icon-src" id="icon-src"><button type="button" data-v="phosphor">Hazır ikonlar</button><button type="button" data-v="lib">Kitaplığım</button></div>
         <input id="icon-search" class="search" type="search" placeholder="1.500 ikonda ara: kalp, para, kamera, sohbet…" autocomplete="off" />
-        <div class="row wrap">
-          <div class="seg" id="icon-weight"></div>
+        <div id="phosphor-pane" class="icons-pane">
+          <div class="row wrap">
+            <div class="seg" id="icon-weight"></div>
+          </div>
+          <div class="chips" id="icon-cats"></div>
+          <div class="icon-grid" id="icon-grid" role="listbox" aria-label="İkonlar"></div>
+          <p class="muted small">Bir ikona tıklayınca çalışma alanının ortasına eklenir. Shift+tıklama ekler ve bu pencereyi açık tutar. İkonlar dolgulu şekillerdir; rengini değiştirebilir, Birleşim veya Çıkar ile birleştirebilir, noktalarını düzenleyebilirsin. İkonlar: <a href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor</a> (MIT).</p>
         </div>
-        <div class="chips" id="icon-cats"></div>
-        <div class="icon-grid" id="icon-grid" role="listbox" aria-label="İkonlar"></div>
-        <p class="muted small">Bir ikona tıklayınca çalışma alanının ortasına eklenir. Shift+tıklama ekler ve bu pencereyi açık tutar. İkonlar dolgulu şekillerdir; rengini değiştirebilir, Birleşim veya Çıkar ile birleştirebilir, noktalarını düzenleyebilirsin. İkonlar: <a href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor</a> (MIT).</p>
+        <div id="lib-pane" class="icons-pane" hidden>
+          <div class="chips" id="lib-sets"></div>
+          <div class="row wrap lib-tools">
+            <label class="btn small" title="SVG, PNG/JPG, içinde ikonlar olan ZIP ya da .iconset dosyası"><i data-icon="filePlus"></i>Yükle<input id="lib-upload" type="file" multiple accept=".svg,image/svg+xml,.png,.jpg,.jpeg,.webp,.gif,.zip,application/zip,.iconset" hidden /></label>
+            <button type="button" class="btn small" id="lib-export" title="Bu seti başka bir cihaza taşımak için .iconset olarak indir"><i data-icon="download"></i>Seti dışa aktar</button>
+            <button type="button" class="btn small" id="lib-edit" aria-pressed="false"><i data-icon="pencil"></i>Düzenle</button>
+          </div>
+          <label class="check"><input id="lib-keep" type="checkbox" /><span>Orijinal renkleri koru (kapalıysa tek renkli ikonlar yukarıdaki renge boyanır)</span></label>
+          <div class="lib-editbar" id="lib-editbar" hidden>
+            <label class="field inline"><span>Set adı</span><input id="lib-set-name" maxlength="40" /></label>
+            <div class="row wrap">
+              <span class="muted small" id="lib-count">0 seçili</span>
+              <select id="lib-move" class="select" aria-label="Seçilenleri taşı"></select>
+              <button type="button" class="btn small" id="lib-move-go">Taşı</button>
+              <button type="button" class="btn small danger" id="lib-del-sel"><i data-icon="trash"></i>Seçilenleri sil</button>
+              <button type="button" class="btn small danger" id="lib-del-set">Seti sil</button>
+            </div>
+          </div>
+          <div class="icon-grid lib-grid" id="lib-grid" role="listbox" aria-label="Kitaplığım"></div>
+          <p class="muted small">Kendi ikonlarını ve setlerini yükle; bu cihazda saklanır. SVG'ler düzenlenebilir şekil olarak, PNG/JPG'ler üzerinden çizmek için referans resim olarak eklenir. Birden çok dosya ya da bir ZIP seçebilirsin.</p>
+        </div>
         <div class="actions"><button value="cancel" class="btn ghost">Kapat</button></div>
       </form>
     </dialog>

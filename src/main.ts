@@ -10,6 +10,7 @@ import { deviceHtml, type DeviceView, type PreviewImages } from './devices';
 import { hydrateIcons, icon } from './icons';
 import { trLabel } from './tr-names';
 import { BLANK, createProject, currentProject, deleteProject, duplicateProject, freeName, listProjects, parseProjectFile, projectFile, projectMeta, readProject, renameProject, saveProject, setCurrentProject } from './projects';
+import { addFiles, createSet, deleteItems, deleteSet, filterItems, listItems, listSets, moveItems, recolor, renameSet, setFile, type IconSet, type LibItem } from './library';
 import { activePalette, addColor, createPalette, deletePalette, listPalettes, MAX_COLORS, onPalettesChange, removeColor, renamePalette, setActivePalette } from './palettes';
 import { addCustomFont, allFonts, fontInfo, loadFont, nearestWeight, WEIGHT_NAMES, type TextSpec } from './text';
 
@@ -832,7 +833,7 @@ async function renderIcons() {
 let searchTimer = 0;
 iconSearch.addEventListener('input', () => {
   clearTimeout(searchTimer);
-  searchTimer = window.setTimeout(() => { iconLimit = PAGE; renderIcons(); }, 120);
+  searchTimer = window.setTimeout(() => { iconLimit = PAGE; renderIconSource(); }, 120);
 });
 $('icon-weight').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
@@ -886,10 +887,247 @@ function openIcons() {
   iconsDialog.showModal();
   iconSearch.focus();
   iconSearch.select();
-  renderIcons();
+  showIconSource();
 }
 $('icons-btn').addEventListener('click', openIcons);
 $('empty-icons').addEventListener('click', openIcons);
+
+// ---------------------------------------------------------------- kitaplığım
+
+let iconSource: 'phosphor' | 'lib' = (() => { try { return localStorage.getItem('icon:iconsrc') === 'lib' ? 'lib' : 'phosphor'; } catch { return 'phosphor'; } })();
+const libGrid = $('lib-grid');
+let libSet: string | null = null; // null: tümü
+let libSets: IconSet[] = [];
+let libItems: LibItem[] = [];
+let libEditing = false;
+const libSelected = new Set<string>();
+const libThumbs = new Map<string, string>();
+
+function renderIconSource() {
+  if (iconSource === 'lib') renderLib();
+  else renderIcons();
+}
+
+function showIconSource() {
+  $('icon-src').querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.classList.toggle('on', b.dataset.v === iconSource));
+  $('phosphor-pane').hidden = iconSource !== 'phosphor';
+  $('lib-pane').hidden = iconSource !== 'lib';
+  iconSearch.placeholder = iconSource === 'lib' ? 'Kitaplığında ara…' : '1.500 ikonda ara: kalp, para, kamera, sohbet…';
+  renderIconSource();
+}
+$('icon-src').addEventListener('click', (e) => {
+  const v = (e.target as HTMLElement).closest<HTMLButtonElement>('button')?.dataset.v;
+  if (v !== 'lib' && v !== 'phosphor') return;
+  iconSource = v;
+  try { localStorage.setItem('icon:iconsrc', v); } catch { /* yok say */ }
+  showIconSource();
+});
+
+/** SVG'yi <img> ile göster: tarayıcı resim içindeki betikleri hiç çalıştırmaz. Tek renkliler seçili renkte görünür. */
+function libThumb(it: LibItem) {
+  if (it.kind === 'image') return it.data;
+  const color = $<HTMLInputElement>('lib-keep').checked || it.multi ? '' : iconColor.value;
+  const key = `${it.id}:${color}`;
+  let url = libThumbs.get(key);
+  if (!url) {
+    if (libThumbs.size > 1500) { libThumbs.forEach((u) => URL.revokeObjectURL(u)); libThumbs.clear(); }
+    url = URL.createObjectURL(new Blob([color ? recolor(it.data, color) : it.data], { type: 'image/svg+xml' }));
+    libThumbs.set(key, url);
+  }
+  return url;
+}
+
+let libRender = 0;
+async function renderLib() {
+  const run = ++libRender;
+  try {
+    const [sets, items] = await Promise.all([listSets(), listItems(libSet)]);
+    if (run !== libRender) return;
+    libSets = sets;
+    if (libSet && !sets.some((x) => x.id === libSet)) { libSet = null; return renderLib(); }
+    libItems = items;
+  } catch {
+    libGrid.innerHTML = '<p class="muted">Kitaplık açılamadı. Bu tarayıcı yerel depolamaya izin vermiyor olabilir.</p>';
+    return;
+  }
+  const set = libSets.find((x) => x.id === libSet);
+  $('lib-sets').innerHTML =
+    `<button type="button" class="chip${libSet ? '' : ' on'}" data-set="">Tümü</button>` +
+    libSets.map((x) => `<button type="button" class="chip${x.id === libSet ? ' on' : ''}" data-set="${x.id}">${esc(x.name)}</button>`).join('') +
+    '<button type="button" class="chip add" data-set="+">+ Yeni set</button>';
+  $<HTMLButtonElement>('lib-export').disabled = !set;
+  $('lib-edit').classList.toggle('on', libEditing);
+  $('lib-edit').setAttribute('aria-pressed', String(libEditing));
+  $('lib-editbar').hidden = !libEditing;
+  $<HTMLInputElement>('lib-set-name').closest('label')!.hidden = !set;
+  $<HTMLButtonElement>('lib-del-set').hidden = !set;
+  if (set) $<HTMLInputElement>('lib-set-name').value = set.name;
+  for (const id of [...libSelected]) if (!libItems.some((i) => i.id === id)) libSelected.delete(id);
+  $('lib-count').textContent = `${libSelected.size} seçili`;
+  $('lib-move').innerHTML = '<option value="">Şuraya taşı…</option>' + libSets.filter((x) => x.id !== libSet).map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
+  const shown = filterItems(libItems, iconSearch.value);
+  libGrid.classList.toggle('editing', libEditing);
+  libGrid.innerHTML = shown.length
+    ? shown
+        .map(
+          (it) => `<button type="button" class="ic lib-ic${libSelected.has(it.id) ? ' sel' : ''}" data-lib="${it.id}" title="${esc(it.name)}${it.kind === 'image' ? ' (referans resim)' : ''}" role="option">
+            <img src="${libThumb(it)}" alt="" draggable="false">${it.kind === 'image' ? '<em>resim</em>' : ''}<span>${esc(it.name)}</span></button>`,
+        )
+        .join('')
+    : libItems.length
+      ? `<p class="muted">“${esc(iconSearch.value)}” ile eşleşen ikon yok.</p>`
+      : `<p class="muted lib-empty">${set ? 'Bu set boş.' : 'Kitaplığın boş.'} <b>Yükle</b> ile SVG, PNG ya da içi ikon dolu bir ZIP ekle.</p>`;
+}
+
+$('lib-sets').addEventListener('click', async (e) => {
+  const v = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-set]')?.dataset.set;
+  if (v === undefined) return;
+  if (v === '+') {
+    try {
+      const set = await createSet(`Set ${libSets.length + 1}`);
+      libSet = set.id;
+      libEditing = true; // adını hemen değiştirebilsin
+      await renderLib();
+      $<HTMLInputElement>('lib-set-name').select();
+    } catch { toast('Set oluşturulamadı.'); }
+    return;
+  }
+  libSet = v || null;
+  libSelected.clear();
+  renderLib();
+});
+
+$<HTMLInputElement>('lib-upload').addEventListener('change', async (e) => {
+  const input = e.target as HTMLInputElement;
+  const files = [...(input.files ?? [])];
+  input.value = '';
+  if (!files.length) return;
+  try {
+    // "Tümü" açıkken yükleme yeni bir sete gider: tek ZIP ise ZIP'in adıyla.
+    let target = libSet;
+    if (!target && files.some((f) => !/\.iconset$/i.test(f.name))) {
+      const zip = files.length === 1 && /\.zip$/i.test(files[0].name) ? files[0].name.replace(/\.zip$/i, '') : null;
+      const existing = !zip && libSets.find((x) => x.name === 'Yüklenenler');
+      target = existing ? existing.id : (await createSet(zip ?? 'Yüklenenler')).id;
+    }
+    toast('Yükleniyor…');
+    const r = await addFiles(target ?? '', files);
+    if (!libSet) libSet = r.newSets.length === 1 && files.length === 1 ? r.newSets[0].id : target;
+    await renderLib();
+    toast(r.added ? `${r.added} ikon eklendi.${r.skipped.length ? ` ${r.skipped.length} dosya atlandı (desteklenmeyen tür ya da çok büyük).` : ''}` : 'Eklenebilecek ikon bulunamadı. SVG, PNG, JPG, ZIP ya da .iconset seç.');
+  } catch (err) {
+    console.error(err);
+    toast('Yüklenemedi: depolama dolu ya da dosya bozuk olabilir.');
+  }
+});
+
+libGrid.addEventListener('click', async (e) => {
+  const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-lib]');
+  const it = libItems.find((x) => x.id === btn?.dataset.lib);
+  if (!btn || !it) return;
+  if (libEditing) {
+    if (libSelected.has(it.id)) libSelected.delete(it.id);
+    else libSelected.add(it.id);
+    btn.classList.toggle('sel', libSelected.has(it.id));
+    $('lib-count').textContent = `${libSelected.size} seçili`;
+    return;
+  }
+  try {
+    if (it.kind === 'image') {
+      const blob = await (await fetch(it.data)).blob();
+      iconsDialog.close();
+      await setReferenceFile(new File([blob], it.name, { type: blob.type || 'image/png' }));
+      toast('Referans resim olarak eklendi. Saydamlığını ve yerini menüden ayarlayabilirsin.');
+      return;
+    }
+    if (editing) cancelText();
+    const keep = $<HTMLInputElement>('lib-keep').checked || it.multi;
+    editor.importSVG(keep ? it.data : recolor(it.data, iconColor.value), { fit: 0.56, name: it.name });
+  } catch (err) {
+    showError(err);
+    return;
+  }
+  if (!(e as MouseEvent).shiftKey) iconsDialog.close();
+  toast(it.multi ? 'İkon kendi renkleriyle eklendi.' : 'İkon eklendi.');
+});
+
+$<HTMLInputElement>('lib-keep').addEventListener('change', (e) => {
+  try { localStorage.setItem('icon:libkeep', (e.target as HTMLInputElement).checked ? '1' : ''); } catch { /* yok say */ }
+  renderLib();
+});
+// Renk değişince kitaplıktaki tek renkli ikonlar da o renkte görünsün.
+let libColorTimer = 0;
+for (const el of [iconColor, iconHex]) el.addEventListener('change', () => { if (iconSource === 'lib' && iconsDialog.open) renderLib(); });
+iconColor.addEventListener('input', () => {
+  clearTimeout(libColorTimer);
+  libColorTimer = window.setTimeout(() => { if (iconSource === 'lib' && iconsDialog.open) renderLib(); }, 200);
+});
+try { $<HTMLInputElement>('lib-keep').checked = localStorage.getItem('icon:libkeep') === '1'; } catch { /* yok say */ }
+
+$('lib-edit').addEventListener('click', () => {
+  libEditing = !libEditing;
+  libSelected.clear();
+  renderLib();
+});
+$<HTMLInputElement>('lib-set-name').addEventListener('change', async (e) => {
+  if (!libSet) return;
+  await renameSet(libSet, (e.target as HTMLInputElement).value);
+  renderLib();
+});
+$<HTMLInputElement>('lib-set-name').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLInputElement).blur(); }
+});
+$('lib-move-go').addEventListener('click', async () => {
+  const to = $<HTMLSelectElement>('lib-move').value;
+  if (!to || !libSelected.size) { toast(libSelected.size ? 'Önce taşınacak seti seç.' : 'Önce ikonlara dokunarak seç.'); return; }
+  await moveItems([...libSelected], to);
+  const n = libSelected.size;
+  libSelected.clear();
+  await renderLib();
+  toast(`${n} ikon taşındı.`);
+});
+let libConfirm = '';
+function confirmTwice(key: string, msg: string) {
+  if (libConfirm === key) { libConfirm = ''; return true; }
+  libConfirm = key;
+  toast(msg);
+  setTimeout(() => { if (libConfirm === key) libConfirm = ''; }, 4000);
+  return false;
+}
+$('lib-del-sel').addEventListener('click', async () => {
+  if (!libSelected.size) { toast('Önce ikonlara dokunarak seç.'); return; }
+  if (!confirmTwice('items', `${libSelected.size} ikon silinsin mi? Silmek için tekrar dokun.`)) return;
+  const n = libSelected.size;
+  await deleteItems([...libSelected]);
+  libSelected.clear();
+  await renderLib();
+  toast(`${n} ikon silindi.`);
+});
+$('lib-del-set').addEventListener('click', async () => {
+  const set = libSets.find((x) => x.id === libSet);
+  if (!set) return;
+  if (!confirmTwice(`set:${set.id}`, `“${set.name}” seti ve içindeki tüm ikonlar silinsin mi? Silmek için tekrar dokun.`)) return;
+  await deleteSet(set.id);
+  libSet = null;
+  libEditing = false;
+  await renderLib();
+  toast(`“${set.name}” silindi.`);
+});
+$('lib-export').addEventListener('click', async () => {
+  const set = libSets.find((x) => x.id === libSet);
+  if (!set) return;
+  try {
+    const blob = await setFile(set);
+    const file = new File([blob], `${slug(set.name)}.iconset`, { type: 'application/json' });
+    if (canShareFiles && navigator.canShare?.({ files: [file] })) {
+      try { await shareFile(file); return; } catch (err) { if ((err as Error).name === 'AbortError') return; }
+    }
+    download(file, file.name);
+  } catch {
+    toast('Set dışa aktarılamadı.');
+  }
+});
+
 
 // ---------------------------------------------------------------- help + snap
 

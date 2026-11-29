@@ -983,3 +983,30 @@ kbd {
 }
 #palette-dialog { width: min(440px, calc(100vw - 32px)); }
 #palette-dialog .row .color { flex: 1; }
+
+/* ---------------------------------------------------------------- İCON: kitaplığım */
+
+.icons-dialog form { grid-template-rows: auto auto auto minmax(0, 1fr) auto; }
+.icon-src { align-self: start; width: max-content; }
+.icon-src button { padding: 0 16px; }
+.icons-pane { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.icons-pane .icon-grid { flex: 1 1 0; min-height: 180px; }
+.chip.add { border-style: dashed; }
+.lib-tools .btn.small { flex: none; }
+.lib-tools .btn.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+.lib-editbar { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.lib-editbar .field.inline { grid-template-columns: auto 1fr; align-items: center; gap: 10px; }
+.lib-editbar .select { width: auto; min-width: 150px; height: 28px; }
+.lib-editbar .btn.small { flex: none; }
+.lib-ic { position: relative; }
+.lib-ic img { width: 36px; height: 36px; object-fit: contain; }
+.lib-ic em {
+  position: absolute; top: 4px; right: 4px; padding: 0 4px; border-radius: 3px; background: var(--raised);
+  color: var(--muted); font: 500 9px var(--mono); font-style: normal; text-transform: uppercase;
+}
+.lib-grid.editing .lib-ic { border-style: dashed; }
+.lib-grid .lib-ic.sel { border: 2px solid var(--accent); background: var(--raised); }
+.lib-grid .lib-ic.sel::after {
+  content: '✓'; position: absolute; top: 4px; left: 6px; color: var(--accent); font-weight: 700;
+}
+.lib-empty b { color: var(--text); }
