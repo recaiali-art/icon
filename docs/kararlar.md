@@ -4,6 +4,16 @@ En yeni en üstte.
 
 ## 2026-11-29
 
+**K17 · Panel bağlama duyarlı; seçili şeklin üstünde hızlı araç çubuğu var.**
+Seçim yokken çalışma alanı (arka plan, kılavuzlar, hızlı ekle), seçim varken o şeklin ayarları görünür; dik tablette sekmelere (Renk, Boyut, Efekt, Düzen) ayrılır. Gerekçe: Seçim yokken boş, gri alanlar kafa karıştırıyordu.
+
+**K16 · Üst çubukta tek "Ekle" menüsü; araçların adları görünür.**
+Gerekçe: Dokunmatik ekranda ipuçları görünmüyordu, dik ekranda üst çubuk etiketsiz ikonlara dönüşüyordu.
+
+**K15 · Uygulamanın sembolü kirpi ikonu.**
+Ali'nin paylaştığı ikon seti (ikonum-2-icons.zip) tüm logo dosyalarına kondu. K11'in yerini alır.
+
+
 **K14 · Ayarlar penceresi eklendi; teşekkür Hakkında bölümünde.**
 Gerekçe: Logodan GitHub'a gitmek kafa karıştırıyordu; iconprism ve açık kaynak teşekkürleri ayarların içinde, tek bir yerde duruyor.
 
