@@ -1103,6 +1103,7 @@ button.brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
   }
   .panel-grip span { width: 44px; height: 5px; border-radius: 3px; background: var(--line-strong); transition: background 0.12s, width 0.12s; }
   .panel-grip:hover span, .panel-grip.drag span { background: var(--accent); width: 60px; }
+  .panel .tabs { top: 18px; }
 }
 
 /* ---------------------------------------------------------------- İCON: ayarlar */
