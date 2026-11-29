@@ -22,11 +22,11 @@ Yeni bir oturuma buradan başla. Ayrıntılar `docs/` altında (harita: `docs/RE
 
 ## Şu an neredeyiz (2026-11-29)
 
-Tamamlanan başlıca özellikler: Türkçe arayüz ve arama, Projelerim, Kitaplığım, Vektöre çevir, renk paletleri ve efektler, Capacitor dışa aktarma, Paylaş, yeni logo, Ayarlar (Hakkında + teşekkür, güncelleme denetimi), dik tablette çekilebilir alt panel.
+Tamamlanan başlıca özellikler: Türkçe arayüz ve arama, Projelerim, Kitaplığım, Vektöre çevir, renk paletleri ve efektler, Capacitor dışa aktarma, Paylaş, yeni logo, Ayarlar (Hakkında + teşekkür, güncelleme denetimi), dik tablette çekilebilir alt panel, kirpi sembolü, tek "Ekle" menüsü, adlı araç şeridi, bağlama duyarlı panel ve şekil üstü araç çubuğu.
 
 ## Sıradaki adım
 
-1. Bilgisayar bağlanınca yerel klasörü repoyla eşitle, sonra `icon-programi-yap.bat` ile masaüstü programını yeniden üret.
-2. Tablette çekilebilir paneli ve Ayarlar penceresini dene; geri bildirime göre düzelt.
+1. Yeni arayüzü tablette dik ve yatay dene; geri bildirime göre düzelt.
+2. Bilgisayar bağlanınca yerel klasörü repoyla eşitle, sonra `icon-programi-yap.bat` ile masaüstü programını yeniden üret.
 
 Açık işlerin tamamı: `docs/yol-haritasi.md`.

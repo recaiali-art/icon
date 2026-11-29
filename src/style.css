@@ -107,7 +107,7 @@ button:disabled { opacity: 0.35; cursor: default; }
 .app {
   height: calc(100% - 52px);
   display: grid;
-  grid-template-columns: 56px 1fr 300px;
+  grid-template-columns: 64px 1fr 300px;
 }
 
 .tools {
@@ -132,10 +132,15 @@ button:disabled { opacity: 0.35; cursor: default; }
 .tools button:hover { background: var(--raised); color: var(--text); }
 .tools button.on { background: var(--accent); color: var(--accent-ink); }
 .tools button.on svg rect[fill='#0d0d0d'] { fill: var(--accent); }
+/* Araç adları her zaman görünür; klavye harfleri yalnızca fare/klavye olan cihazlarda. */
+.tools button { width: 48px; height: 50px; grid-template-rows: auto auto; align-content: center; gap: 3px; }
+.tools .tl { font: 500 10.5px var(--sans); line-height: 1; letter-spacing: 0; }
+@media (hover: none) { .tools kbd { display: none; } }
+@media (max-height: 620px) { .tools .tl { display: none; } .tools button { height: 40px; } }
 .tools kbd {
   position: absolute;
-  right: 3px;
-  bottom: 2px;
+  right: 2px;
+  top: 2px;
   font: 500 8px var(--mono);
   opacity: 0.55;
 }
@@ -375,7 +380,7 @@ dialog h2 { margin: 0; font-size: 18px; letter-spacing: -0.02em; }
 /* ---------------------------------------------------------------- small screens */
 
 @media (max-width: 900px) {
-  .app { grid-template-columns: 52px 1fr; grid-template-rows: 1fr 300px; }
+  .app { grid-template-columns: 64px 1fr; grid-template-rows: 1fr 300px; }
   .tools { grid-row: 1 / 3; padding: 6px; }
   .panel { grid-column: 2; border-left: 0; border-top: 1px solid var(--line); }
 }
@@ -712,20 +717,44 @@ kbd {
 .bar { gap: 12px; }
 .bar-group { min-width: 0; }
 
-/* Medium screens: the busiest buttons drop their labels; tooltips still name them. */
+/* Orta ekranlar: önce ikincil etiketler kalkar; Ekle, Yapay zekâ ve İndir adlarını korur. */
 @media (max-width: 1439px) {
-  #icons-btn .lbl, #ref-btn .lbl, .bar label.with-icon .lbl, #snap .lbl, #new .lbl, #preview-btn .lbl { display: none; }
-  .bar .btn.with-icon, #snap { padding: 0 9px; }
-}
-/* Narrow laptops and tablets: icons only, and zoom keeps just its percentage (⌘ + scroll still zooms). */
-@media (max-width: 1000px) {
-  .bar .lbl { display: none; }
   .bar .lbl-long { display: none; }
   .bar .lbl-short { display: inline; }
+  #snap .lbl, .brand-name { display: none; }
+  .bar .btn.with-icon, #snap { padding: 0 9px; }
+}
+@media (max-width: 1180px) {
+  #new .lbl, #preview-btn .lbl { display: none; }
+  .bar { gap: 8px; }
+}
+/* Dik tablet: yalnız Ekle etiketli kalır; Yardım ve Ayarlar ☰ menüsüne geçer. Dışa aktar hep görünür. */
+@media (max-width: 1000px) {
+  .bar .lbl { display: none; }
+  #add-btn .lbl { display: inline; }
+  .bar { gap: 4px; padding: 0 8px 0 12px; }
   .bar .sep { margin: 0 2px; }
-  .brand-name { display: none; }
-  #zoom-in, #zoom-out { display: none; }
+  #zoom-in, #zoom-out, #help, #settings-btn { display: none; }
+  .more-wrap { display: block; }
   .bar .btn.with-icon, #snap { padding: 0 8px; }
+  .bar .btn.primary { margin-left: 4px; }
+}
+@media (min-width: 701px) {
+  #more-menu { left: auto; right: 0; }
+  #more-menu .phone-only { display: none; }
+}
+.bar-group.right { flex-shrink: 0; }
+.bar-group.main { overflow: visible; }
+.menu-wrap > #add-btn i.lead { margin-right: 0; opacity: 1; }
+.menu-wrap > #add-btn i.lead svg { width: 16px; height: 16px; }
+#add-menu { width: 320px; }
+/* Dokunmatik ekranda üst çubuk düğmeleri parmağa uygun büyüklükte. */
+@media (hover: none) {
+  .bar { height: 56px; }
+  .app { height: calc(100% - 56px); }
+  .bar .btn, .bar .toggle, .bar .zoom { height: 40px; }
+  .bar .icon-btn { width: 40px; height: 40px; }
+  .project-chip { height: 36px; }
 }
 /* Phones: the actions move into one menu. */
 @media (max-width: 700px) {
@@ -913,10 +942,6 @@ kbd {
 .tools button:hover .tool-tip, .tools button:focus-visible .tool-tip { opacity: 1; transform: translate(0, -50%); transition-delay: 0.25s; }
 @media (hover: none) { .tool-tip { display: none; } }
 
-/* Tablets keep the zoom buttons as well as pinch; phones have room only for pinch. */
-@media (hover: none) and (min-width: 701px) and (max-width: 1000px) {
-  #zoom-in, #zoom-out { display: inline-grid; }
-}
 #canvas { touch-action: none; }
 
 /* ---------------------------------------------------------------- İCON: projelerim */
@@ -1125,3 +1150,56 @@ button.brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 .thanks { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); }
 .thanks p { margin: 0; }
 .thanks a { color: var(--accent); }
+
+/* ---------------------------------------------------------------- İCON: bağlama duyarlı panel */
+
+#design-pane .ctx-off, #design-pane .sec-off { display: none !important; }
+.sel-head { display: flex; align-items: center; gap: 10px; padding: 14px 14px 12px; border-bottom: 1px solid var(--line); }
+.sel-head > div { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.sel-head b { font-size: 14px; font-weight: 600; }
+.sel-head small { color: #a3a3a3; font-size: 12.5px; text-wrap: pretty; }
+.sel-head .btn.small { flex: none; }
+.sec-tabs { grid-template-columns: repeat(4, 1fr); margin: 10px 14px 2px; }
+.sec-tabs button { height: 36px; font-size: 13px; font-weight: 500; }
+.quick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 6px; }
+.quick-grid button {
+  display: grid; justify-items: center; gap: 5px; padding: 10px 4px;
+  border: 1px solid var(--line-strong); border-radius: 6px; background: var(--raised); color: var(--text); font-size: 12px;
+}
+.quick-grid button:hover { background: var(--hover); }
+.quick-grid i { display: grid; color: var(--accent); }
+.quick-grid i svg { width: 18px; height: 18px; }
+/* Panel başlıkları daha okunur. */
+.block h2, .block h3 { color: #a3a3a3; }
+.block small { color: #7a7a7a; }
+
+/* ---------------------------------------------------------------- İCON: şeklin üstündeki araç çubuğu */
+
+.sel-bar {
+  position: absolute; left: 0; top: 0; z-index: 3;
+  display: flex; gap: 2px; padding: 4px;
+  border: 1px solid var(--line-strong); border-radius: 10px;
+  background: rgba(28, 28, 28, 0.97); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+.sel-bar[hidden], .sel-bar button[hidden] { display: none; }
+.sel-bar button {
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px;
+  border: 0; border-radius: 6px; background: transparent; color: var(--text); font-size: 13px; font-weight: 500; white-space: nowrap;
+}
+.sel-bar button:hover { background: var(--hover); }
+.sel-bar button.danger { color: var(--danger); }
+.sel-bar i { display: grid; }
+.sel-bar i svg { width: 16px; height: 16px; }
+@media (hover: none) { .sel-bar button { height: 44px; padding: 0 12px; } }
+@media (max-width: 560px) { .sel-bar button span { display: none; } }
+
+/* Telefon: Dışa aktar her zaman ekranda kalsın. Projelerim logodan ve ☰ menüsünden, önizleme ☰ menüsünden açılır. */
+@media (max-width: 700px) {
+  .project-chip, #preview-btn { display: none; }
+  .bar { gap: 4px; }
+}
+@media (max-width: 380px) {
+  #zoom-fit { display: none; }
+}
+/* Dokunmatik ekranda fare ve klavyeye göre yazılmış ipucu satırı gösterilmez. */
+@media (hover: none) { .hint { display: none; } }

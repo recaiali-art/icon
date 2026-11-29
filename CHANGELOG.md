@@ -1,6 +1,13 @@
 # Değişiklikler
 
 ## 2026-11-29
+- Uygulamanın sembolü artık kirpi ikonu (sekme, ana ekran, masaüstü programı, üst çubuk).
+- Üst çubuk sadeleşti: Hazır ikon, SVG dosyası, Resimden vektör ve Referans resim tek bir **Ekle** menüsünde.
+- Sol araçların altında adları yazıyor (Seç, Kare, Daire…); klavye harfleri yalnızca klavyeli cihazlarda görünüyor.
+- Panel neye dokunduğuna göre değişiyor: seçim yokken çalışma alanı ve hızlı ekleme, seçim varken o şeklin ayarları. Birleştir yalnızca iki şekil seçilince çıkıyor.
+- Tablet dik tutulunca seçili şeklin ayarları Renk, Boyut, Efekt ve Düzen sekmelerine ayrılıyor.
+- Seçili şeklin üstünde küçük araç çubuğu: Çoğalt, Öne, Arkaya, Sil (iki şekilde Grupla ve Birleştir).
+- Dar ekranlarda (iPad, telefon) Dışa aktar düğmesi artık ekrandan taşmıyor; dokunmatikte düğmeler daha büyük.
 - Ayarlar penceresi: Hakkında, teşekkürler, depolama, güncelleme denetimi.
 - Tablet dik tutulunca alttaki panel yukarı çekilerek büyütülebiliyor.
 - Uygulama yeni sürümü hemen alıyor; yeni sürüm varsa haber veriyor.

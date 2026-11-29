@@ -18,16 +18,16 @@ import { addCustomFont, allFonts, fontInfo, loadFont, nearestWeight, WEIGHT_NAME
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-const TOOLS: { id: ToolName; label: string; key: string; desc: string; hint: string }[] = [
-  { id: 'select', label: 'Seç', key: 'V', desc: 'Şekilleri seç, taşı ve boyutlandır.', hint: 'Seçmek için tıkla, eklemek için Shift. Boyutlandırmak için tutamaçları sürükle. Noktalarını düzenlemek için şekle çift tıkla.' },
-  { id: 'node', label: 'Nokta düzenle', key: 'A', desc: 'Şekli değiştirmek için nokta ve eğrileri sürükle.', hint: 'Noktaları ve tutamaçları sürükle. Nokta eklemek için kenara tıkla. Eğri/köşe için noktaya çift tıkla. Delete noktaları siler.' },
-  { id: 'rect', label: 'Dikdörtgen', key: 'R', desc: 'Kare ve dikdörtgen çiz.', hint: 'Çizmek için sürükle. Kare için Shift, merkezden için Alt. Köşe yuvarlaklığını Şekil araçları’ndan ayarla.' },
-  { id: 'ellipse', label: 'Elips', key: 'O', desc: 'Daire ve oval çiz.', hint: 'Çizmek için sürükle. Daire için Shift, merkezden için Alt.' },
-  { id: 'polygon', label: 'Çokgen', key: 'Y', desc: 'Üçgen, altıgen ve daha fazlasını çiz.', hint: 'Merkezden dışa doğru sürükle. Kenar sayısını Şekil araçları’ndan ayarla.' },
-  { id: 'star', label: 'Yıldız', key: 'S', desc: 'İstediğin sayıda uçlu yıldız çiz.', hint: 'Merkezden dışa doğru sürükle. Uç sayısını Şekil araçları’ndan ayarla.' },
-  { id: 'line', label: 'Çizgi', key: 'L', desc: 'Düz çizgi çiz.', hint: 'Çizmek için sürükle. Shift 45°’ye yapıştırır. Kontur rengini ve kalınlığını kullanır.' },
-  { id: 'pen', label: 'Kalem', key: 'P', desc: 'Kendi şeklini nokta nokta çiz.', hint: 'Köşe için tıkla, eğri için sürükle. Kapatmak için ilk noktaya tıkla, bitirmek için Enter.' },
-  { id: 'text', label: 'Metin', key: 'T', desc: 'Gerçek yazı tipleriyle yaz.', hint: 'Yazmak için tıkla. Enter bitirir, Shift+Enter satır ekler, Esc vazgeçer. Düzenlemek için metne çift tıkla.' },
+const TOOLS: { id: ToolName; label: string; short: string; key: string; desc: string; hint: string }[] = [
+  { id: 'select', label: 'Seç', short: 'Seç', key: 'V', desc: 'Şekilleri seç, taşı ve boyutlandır.', hint: 'Seçmek için tıkla, eklemek için Shift. Boyutlandırmak için tutamaçları sürükle. Noktalarını düzenlemek için şekle çift tıkla.' },
+  { id: 'node', label: 'Nokta düzenle', short: 'Nokta', key: 'A', desc: 'Şekli değiştirmek için nokta ve eğrileri sürükle.', hint: 'Noktaları ve tutamaçları sürükle. Nokta eklemek için kenara tıkla. Eğri/köşe için noktaya çift tıkla. Delete noktaları siler.' },
+  { id: 'rect', label: 'Dikdörtgen', short: 'Kare', key: 'R', desc: 'Kare ve dikdörtgen çiz.', hint: 'Çizmek için sürükle. Kare için Shift, merkezden için Alt. Köşe yuvarlaklığını Şekil araçları’ndan ayarla.' },
+  { id: 'ellipse', label: 'Elips', short: 'Daire', key: 'O', desc: 'Daire ve oval çiz.', hint: 'Çizmek için sürükle. Daire için Shift, merkezden için Alt.' },
+  { id: 'polygon', label: 'Çokgen', short: 'Çokgen', key: 'Y', desc: 'Üçgen, altıgen ve daha fazlasını çiz.', hint: 'Merkezden dışa doğru sürükle. Kenar sayısını Şekil araçları’ndan ayarla.' },
+  { id: 'star', label: 'Yıldız', short: 'Yıldız', key: 'S', desc: 'İstediğin sayıda uçlu yıldız çiz.', hint: 'Merkezden dışa doğru sürükle. Uç sayısını Şekil araçları’ndan ayarla.' },
+  { id: 'line', label: 'Çizgi', short: 'Çizgi', key: 'L', desc: 'Düz çizgi çiz.', hint: 'Çizmek için sürükle. Shift 45°’ye yapıştırır. Kontur rengini ve kalınlığını kullanır.' },
+  { id: 'pen', label: 'Kalem', short: 'Kalem', key: 'P', desc: 'Kendi şeklini nokta nokta çiz.', hint: 'Köşe için tıkla, eğri için sürükle. Kapatmak için ilk noktaya tıkla, bitirmek için Enter.' },
+  { id: 'text', label: 'Metin', short: 'Yazı', key: 'T', desc: 'Gerçek yazı tipleriyle yaz.', hint: 'Yazmak için tıkla. Enter bitirir, Shift+Enter satır ekler, Esc vazgeçer. Düzenlemek için metne çift tıkla.' },
 ];
 
 const canvas = $<HTMLCanvasElement>('canvas');
@@ -57,7 +57,7 @@ function toast(msg: string) {
 const toolsEl = $('tools');
 toolsEl.innerHTML = TOOLS.map(
   (t) =>
-    `<button data-tool="${t.id}" aria-label="${t.label}: ${t.desc} Kısayol ${t.key}">${icon(t.id)}<kbd>${t.key}</kbd>` +
+    `<button data-tool="${t.id}" aria-label="${t.label}: ${t.desc} Kısayol ${t.key}">${icon(t.id)}<span class="tl" aria-hidden="true">${t.short}</span><kbd>${t.key}</kbd>` +
     `<span class="tool-tip" aria-hidden="true"><b>${t.label}</b><kbd>${t.key}</kbd><small>${t.desc}</small></span></button>`,
 ).join('');
 toolsEl.addEventListener('click', (e) => {
@@ -558,7 +558,7 @@ const round = (n: number) => Math.round(n * 10) / 10;
 function syncPanel() {
   const n = editor.selection.length;
   const kind = n === 1 ? editor.selection[0].className.replace('PointText', 'Metin').replace('CompoundPath', 'Bileşik şekil').replace('Path', 'Şekil').replace('Group', 'Grup').replace('Raster', 'Resim') : 'öge';
-  $('sel-title').textContent = editor.refEditing ? 'Referans resim' : n === 0 ? 'Seçim yok' : n === 1 ? kind : `${n} öge`;
+  $('sel-title').textContent = editor.refEditing ? 'Referans resim' : n === 0 ? 'Çalışma alanı' : n === 1 ? kind : `${n} öge seçili`;
   $('sel-block').classList.toggle('empty', n === 0 && !editor.refEditing);
   $('fill-scope').textContent = n ? 'seçim' : 'yeni şekiller';
 
@@ -587,7 +587,86 @@ function syncPanel() {
   $<HTMLButtonElement>('redo').disabled = !editor.canRedo;
   $('empty').hidden = editor.layers().length > 0 || !!editing;
   syncLayers();
+  syncContext();
 }
+
+// ---------------------------------------------------------------- bağlama duyarlı panel
+
+/** Dar ekranda (alt panel) seçili şeklin ayarları sekmelere bölünür. */
+const narrowPanel = matchMedia('(max-width: 900px)');
+const SHAPE_TOOLS: ToolName[] = ['rect', 'ellipse', 'polygon', 'star', 'line', 'pen', 'text'];
+let panelSec = 'renk';
+
+/** Panel yalnızca o an işe yarayan bölümleri gösterir: seçim yokken çalışma alanı, seçim varken o şeklin ayarları. */
+function syncContext() {
+  const n = editor.refEditing ? 0 : editor.selection.length;
+  const drawing = SHAPE_TOOLS.includes(editor.tool);
+  const state = {
+    none: n === 0 && !editor.refEditing,
+    sel: n > 0 || editor.refEditing,
+    multi: n > 1,
+    style: n > 0 || drawing,
+    shapetool: ['rect', 'polygon', 'star'].includes(editor.tool),
+  };
+  const tabs = narrowPanel.matches && n > 0;
+  $('sec-tabs').hidden = !tabs;
+  document.querySelectorAll<HTMLElement>('#design-pane [data-show]').forEach((el) => {
+    const show = state[el.dataset.show as keyof typeof state] && (!editor.refEditing || el.id === 'sel-block');
+    el.classList.toggle('ctx-off', !show);
+    el.classList.toggle('sec-off', tabs && el.dataset.sec !== panelSec);
+  });
+  $('sec-tabs').querySelectorAll<HTMLButtonElement>('[data-sec]').forEach((b) => {
+    b.classList.toggle('on', b.dataset.sec === panelSec);
+    b.setAttribute('aria-selected', String(b.dataset.sec === panelSec));
+  });
+  const b = editor.selBounds();
+  $('sel-sub').textContent = editor.refEditing
+    ? 'Taşı, boyutlandır; bitince Tamam’a bas.'
+    : n === 0
+      ? drawing ? 'Çizmek için alanda sürükle. Rengi aşağıdan seç.' : 'Bir şekli düzenlemek için ona dokun.'
+      : b ? `${Math.round(b.width)} × ${Math.round(b.height)}` : '';
+  $('sel-clear').hidden = n === 0;
+  syncSelBar();
+}
+narrowPanel.addEventListener('change', syncContext);
+$('sec-tabs').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-sec]');
+  if (!b) return;
+  panelSec = b.dataset.sec!;
+  syncContext();
+});
+$('sel-clear').addEventListener('click', () => editor.select([]));
+document.querySelector('.quick-add')!.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+  if (!b) return;
+  if (b.dataset.pickTool) editor.setTool(b.dataset.pickTool as ToolName);
+  else if (b.dataset.proxy) document.getElementById(b.dataset.proxy)?.click();
+});
+
+// ---------------------------------------------------------------- şeklin üstündeki hızlı araç çubuğu
+
+const selBar = $('sel-bar');
+let canvasDown = false;
+function syncSelBar() {
+  const n = editor.selection.length;
+  const b = n && !editor.refEditing && !editing && !canvasDown && editor.tool === 'select' ? editor.selBounds() : null;
+  selBar.hidden = !b;
+  if (!b) return;
+  selBar.querySelectorAll<HTMLElement>('.multi').forEach((el) => (el.hidden = n < 2));
+  const top = paper.view.projectToView(b.topCenter);
+  const bottom = paper.view.projectToView(b.bottomCenter);
+  const w = selBar.offsetWidth;
+  const h = selBar.offsetHeight;
+  const stageW = selBar.parentElement!.clientWidth;
+  const stageH = selBar.parentElement!.clientHeight;
+  let y = top.y - h - 14;
+  if (y < 8) y = Math.min(bottom.y + 14, stageH - h - 8);
+  const x = Math.max(8, Math.min(stageW - w - 8, top.x - w / 2));
+  selBar.style.transform = `translate(${Math.round(x)}px, ${Math.round(Math.max(8, y))}px)`;
+}
+canvas.addEventListener('pointerdown', () => { canvasDown = true; selBar.hidden = true; });
+window.addEventListener('pointerup', () => { if (canvasDown) { canvasDown = false; syncSelBar(); } });
+window.addEventListener('pointercancel', () => { if (canvasDown) { canvasDown = false; syncSelBar(); } });
 
 // ---------------------------------------------------------------- previews
 
@@ -718,13 +797,15 @@ for (const op of ['unite', 'subtract', 'intersect', 'exclude'] as BooleanOp[])
   commands[op] = () => { if (!editor.boolean(op)) toast('Önce iki veya daha fazla şekil seç (metin ya da grup olmasın).'); };
 for (const a of ['left', 'hcenter', 'right', 'top', 'vcenter', 'bottom'] as Align[]) commands[`align-${a}`] = () => editor.align(a);
 
-document.querySelector('.panel')!.addEventListener('click', (e) => {
+function runCommand(e: Event) {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-cmd]');
   if (!b) return;
   if (editor.refEditing) { toast('Önce referans resmi ayarlamayı bitirmek için Tamam’a bas.'); return; }
   if (!editor.selection.length) { toast('Önce bir şey seç.'); return; }
   commands[b.dataset.cmd!]?.();
-});
+}
+document.querySelector('.panel')!.addEventListener('click', runCommand);
+$('sel-bar').addEventListener('click', runCommand);
 
 $('undo').addEventListener('click', () => editor.undo());
 $('redo').addEventListener('click', () => editor.redo());
@@ -1134,7 +1215,7 @@ for (const id of ['vec-file', 'vec-file2']) {
     input.value = '';
     if (!file) return;
     if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') {
-      toast(file.type === 'image/svg+xml' ? 'Bu zaten bir SVG: “SVG içe aktar” ile ekle.' : 'PNG, JPG ya da WebP bir resim seç.');
+      toast(file.type === 'image/svg+xml' ? 'Bu zaten bir SVG: Ekle → “SVG dosyası” ile ekle.' : 'PNG, JPG ya da WebP bir resim seç.');
       return;
     }
     openVector(file, file.name);
@@ -1591,6 +1672,7 @@ const refShow = $<HTMLInputElement>('ref-show');
 function syncReference() {
   const has = !!editor.reference.src;
   $('ref-btn').querySelector<HTMLElement>('.dot')!.hidden = !has;
+  $('add-dot').hidden = !has;
   if (!has) closeMenus();
   refOpacity.value = String(editor.reference.opacity);
   $('ref-opacity-val').textContent = `${Math.round(editor.reference.opacity * 100)}%`;
@@ -1963,13 +2045,14 @@ $('ai-save').addEventListener('click', (e) => {
 
 // Phone menu: each item clicks the real control, so behaviour stays in one place.
 // Registered before the generic menu handlers so it can stop them closing a panel it just opened.
-$('more-menu').addEventListener('click', (e) => {
-  const item = (e.target as HTMLElement).closest<HTMLElement>('[data-proxy]');
-  if (!item) return;
-  e.stopImmediatePropagation();
-  closeMenus();
-  document.getElementById(item.dataset.proxy!)?.click();
-});
+for (const id of ['more-menu', 'add-menu'])
+  $(id).addEventListener('click', (e) => {
+    const item = (e.target as HTMLElement).closest<HTMLElement>('[data-proxy]');
+    if (!item) return;
+    e.stopImmediatePropagation();
+    closeMenus();
+    document.getElementById(item.dataset.proxy!)?.click();
+  });
 
 function closeMenus(except?: HTMLElement) {
   document.querySelectorAll<HTMLElement>('.menu').forEach((m) => {
@@ -2328,9 +2411,10 @@ const zoomLabel = $('zoom-fit');
 editor.onChange = () => { syncPanel(); schedulePreview(); scheduleProjectSave(); };
 editor.onLive = () => { syncPanel(); schedulePreview(); };
 editor.onSelect = () => { syncPanel(); syncReference(); };
-editor.onTool = () => { syncTool(); syncTextPanel(); };
+editor.onTool = () => { syncTool(); syncTextPanel(); syncContext(); };
 editor.onView = () => {
   zoomLabel.textContent = `${Math.round(paper.view.zoom * 100)}%`;
+  syncSelBar();
   editor.refreshFx();
   if (editing) styleTextEditor().catch((err) => toast(err.message));
 };
