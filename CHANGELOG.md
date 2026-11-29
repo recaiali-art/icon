@@ -1,6 +1,12 @@
 # Değişiklikler
 
 ## 2026-11-29
+- Yeni renk seçici: büyük renk alanı ve ton çubuğu, eski/yeni renk karşılaştırması, #kod, "Bu ikonda", palet, son kullanılanlar ve 32 hazır renk. Renk ikonda anında değişir; Vazgeç eski rengine döndürür.
+- Dik tablette üst çubuk taslaktaki gibi: Geri/İleri, Ekle, Önizle, ☰ ve Dışa aktar. Yeni ikon, Yapay zekâ, İndir, Yapış ve Ekrana sığdır ☰ menüsünde.
+- Arka plan: küçük hazır renk ve geçiş kutuları; tam düzenleyici "Özel renk…" ile açılıyor.
+- Kılavuzlar parmakla dokunmaya uygun büyük düğmeler oldu.
+- Sağ alttaki önizlemede "Cihazlarda gör" yazısı tablette de görünüyor.
+- Uygulamadaki tüm renk kutuları aynı boyutta (32 px).
 - Uygulamanın sembolü artık kirpi ikonu (sekme, ana ekran, masaüstü programı, üst çubuk).
 - Üst çubuk sadeleşti: Hazır ikon, SVG dosyası, Resimden vektör ve Referans resim tek bir **Ekle** menüsünde.
 - Sol araçların altında adları yazıyor (Seç, Kare, Daire…); klavye harfleri yalnızca klavyeli cihazlarda görünüyor.

@@ -64,7 +64,7 @@
             </div>
           </div>
         </div>
-        <div class="menu-wrap">
+        <div class="menu-wrap" id="dl-wrap">
           <button class="btn ghost with-icon" data-menu="download-menu" aria-haspopup="menu" aria-expanded="false" title="İndir"><i data-icon="download"></i><span class="lbl">İndir</span><i data-icon="chevron" class="caret"></i></button>
           <div class="menu" id="download-menu" role="menu" hidden>
             <button id="dl-svg" role="menuitem"><i data-icon="shapes"></i><span><b>SVG dosyası</b><small>Bu ikon, düzenlenebilir vektör dosyası olarak</small></span></button>
@@ -78,15 +78,17 @@
         <button class="icon-btn" data-menu="more-menu" aria-haspopup="menu" aria-expanded="false" title="Menü" aria-label="Menü" data-icon="menu"></button>
         <div class="menu" id="more-menu" role="menu" hidden>
           <button role="menuitem" data-proxy="project-chip"><i data-icon="folder"></i><span><b>Projelerim</b><small>Kayıtlı ikonların, yedekleme</small></span></button>
-          <button role="menuitem" class="phone-only" data-proxy="new"><i data-icon="filePlus"></i><span><b>Yeni ikon</b><small>Yeni proje, şablondan başla</small></span></button>
-          <button role="menuitem" class="phone-only" data-proxy="ai-btn"><i data-icon="ai"></i><span><b>Yapay zekâ</b><small>İkonu tarif et, yapay zekâ çizsin</small></span></button>
-          <button role="menuitem" class="phone-only" data-proxy="icons-btn"><i data-icon="library"></i><span><b>İkon ekle</b><small>1.500 hazır ikondan seç</small></span></button>
-          <button role="menuitem" class="phone-only" data-proxy="import"><i data-icon="shapes"></i><span><b>SVG içe aktar</b><small>Bir .svg dosyasından şekil ekle</small></span></button>
-          <button role="menuitem" class="phone-only" data-proxy="vec-file"><i data-icon="trace"></i><span><b>Vektöre çevir</b><small>PNG/JPG’yi düzenlenebilir şekle çevir</small></span></button>
-          <button role="menuitem" class="phone-only" data-proxy="ref-btn"><i data-icon="image"></i><span><b>Referans resim</b><small>Üzerinden çizilecek bir resim</small></span></button>
-          <button role="menuitem" class="phone-only" data-proxy="preview-btn"><i data-icon="eye"></i><span><b>Cihazlarda önizle</b><small>Telefonda, sekmede ve mağazalarda gör</small></span></button>
-          <button role="menuitem" class="phone-only" data-proxy="dl-svg"><i data-icon="download"></i><span><b>SVG indir</b><small>Düzenlenebilir vektör dosyası</small></span></button>
-          <button role="menuitem" class="phone-only" data-proxy="dl-png"><i data-icon="download"></i><span><b>PNG indir, 1024 px</b><small>Tek büyük resim</small></span></button>
+          <button role="menuitem" class="m-compact" data-proxy="new"><i data-icon="filePlus"></i><span><b>Yeni ikon</b><small>Yeni proje, şablondan başla</small></span></button>
+          <button role="menuitem" class="m-compact" data-proxy="ai-btn"><i data-icon="ai"></i><span><b>Yapay zekâ</b><small>İkonu tarif et, yapay zekâ çizsin</small></span></button>
+          <button role="menuitem" class="m-phone" data-proxy="icons-btn"><i data-icon="library"></i><span><b>İkon ekle</b><small>1.500 hazır ikondan seç</small></span></button>
+          <button role="menuitem" class="m-phone" data-proxy="import"><i data-icon="shapes"></i><span><b>SVG içe aktar</b><small>Bir .svg dosyasından şekil ekle</small></span></button>
+          <button role="menuitem" class="m-phone" data-proxy="vec-file"><i data-icon="trace"></i><span><b>Vektöre çevir</b><small>PNG/JPG’yi düzenlenebilir şekle çevir</small></span></button>
+          <button role="menuitem" class="m-phone" data-proxy="ref-btn"><i data-icon="image"></i><span><b>Referans resim</b><small>Üzerinden çizilecek bir resim</small></span></button>
+          <button role="menuitem" class="m-phone" data-proxy="preview-btn"><i data-icon="eye"></i><span><b>Cihazlarda önizle</b><small>Telefonda, sekmede ve mağazalarda gör</small></span></button>
+          <button role="menuitem" class="m-compact" data-proxy="dl-svg"><i data-icon="download"></i><span><b>SVG indir</b><small>Düzenlenebilir vektör dosyası</small></span></button>
+          <button role="menuitem" class="m-compact" data-proxy="dl-png"><i data-icon="download"></i><span><b>PNG indir, 1024 px</b><small>Tek büyük resim</small></span></button>
+          <button role="menuitem" class="m-compact" data-proxy="snap" id="snap-item"><i data-icon="magnet"></i><span><b>Yapış</b><small id="snap-item-state">Açık: şekiller alana ve birbirine yapışır</small></span></button>
+          <button role="menuitem" class="m-compact" data-proxy="zoom-fit"><i data-icon="move"></i><span><b>Ekrana sığdır</b><small>İkonu çalışma alanına ortala</small></span></button>
           <button role="menuitem" data-proxy="settings-btn"><i data-icon="gear"></i><span><b>Ayarlar</b><small>Güncelleme, depolama, hakkında</small></span></button>
           <button role="menuitem" data-proxy="help"><i data-icon="help"></i><span><b>Yardım ve kısayollar</b><small>İCON nasıl çalışır</small></span></button>
         </div>
@@ -125,7 +127,7 @@
           <canvas id="mini-ios" width="96" height="96"></canvas>
           <canvas id="mini-round" width="96" height="96"></canvas>
           <canvas id="mini-fav" width="32" height="32"></canvas>
-          <span>Cihazlarda önizle</span>
+          <span>Cihazlarda gör</span>
         </button>
         <div class="sel-bar" id="sel-bar" role="toolbar" aria-label="Seçili şekil" hidden>
           <button type="button" data-cmd="duplicate" title="Çoğalt (Ctrl+D)"><i data-icon="copy"></i><span>Çoğalt</span></button>
@@ -278,15 +280,17 @@
 
         <section class="block" data-show="none">
           <h2>Arka plan</h2>
-          <label class="check"><input id="bg-on" type="checkbox" /><span>Çalışma alanını doldur</span></label>
-          <div id="bg-fill"></div>
-          <h3>Hazır geçişler</h3>
-          <div class="bg-presets" id="bg-presets"></div>
+          <div class="bg-presets" id="bg-presets" role="group" aria-label="Hazır arka planlar"></div>
+          <div class="chip-row">
+            <label class="chip-toggle"><input id="bg-on" type="checkbox" /><span>Alanı doldur</span></label>
+            <button type="button" class="chip-btn" id="bg-custom-btn" aria-expanded="false">Özel renk…</button>
+          </div>
+          <div id="bg-fill" hidden></div>
           <h3>Kılavuzlar</h3>
-          <div class="row wrap">
-            <label class="check"><input id="g-ios" type="checkbox" /><span>iOS maskesi</span></label>
-            <label class="check"><input id="g-android" type="checkbox" /><span>Android güvenli alanı</span></label>
-            <label class="check"><input id="g-center" type="checkbox" /><span>Merkez</span></label>
+          <div class="chip-row">
+            <label class="chip-toggle"><input id="g-ios" type="checkbox" /><span>iOS maskesi</span></label>
+            <label class="chip-toggle"><input id="g-android" type="checkbox" /><span>Android güvenli alanı</span></label>
+            <label class="chip-toggle"><input id="g-center" type="checkbox" /><span>Merkez çizgileri</span></label>
           </div>
         </section>
 

@@ -46,6 +46,20 @@ describe('Şeklin üstündeki araç çubuğu', () => {
   });
 });
 
+describe('Taslağa uyum', () => {
+  it('dik tablette ☰ menüsünde Yeni ikon, Yapay zekâ, İndir ve Yapış bulunur', () => {
+    const compact = [...doc.querySelectorAll('#more-menu .m-compact')].map((b) => b.getAttribute('data-proxy'));
+    expect(compact).toEqual(expect.arrayContaining(['new', 'ai-btn', 'dl-svg', 'dl-png', 'snap']));
+  });
+  it('arka plan özel renk düzenleyicisi başta kapalı, kılavuzlar büyük düğme', () => {
+    expect(doc.getElementById('bg-fill')!.hasAttribute('hidden')).toBe(true);
+    expect(doc.querySelectorAll('.chip-toggle input[id^="g-"]')).toHaveLength(3);
+  });
+  it('önizleme düğmesinde yazı var', () => {
+    expect(doc.querySelector('#mini-preview span')!.textContent).toBe('Cihazlarda gör');
+  });
+});
+
 describe('Kirpi sembolü', () => {
   it('tüm logo dosyaları PNG ve doğru boyutta', () => {
     const size = (p: string) => {
