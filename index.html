@@ -77,6 +77,7 @@
           <button role="menuitem" data-proxy="preview-btn"><i data-icon="eye"></i><span><b>Cihazlarda önizle</b><small>Telefonda, sekmede ve mağazalarda gör</small></span></button>
           <button role="menuitem" data-proxy="dl-svg"><i data-icon="download"></i><span><b>SVG indir</b><small>Düzenlenebilir vektör dosyası</small></span></button>
           <button role="menuitem" data-proxy="dl-png"><i data-icon="download"></i><span><b>PNG indir, 1024 px</b><small>Tek büyük resim</small></span></button>
+          <button role="menuitem" data-proxy="settings-btn"><i data-icon="gear"></i><span><b>Ayarlar</b><small>Güncelleme, depolama, hakkında</small></span></button>
           <button role="menuitem" data-proxy="help"><i data-icon="help"></i><span><b>Yardım ve kısayollar</b><small>İCON nasıl çalışır</small></span></button>
         </div>
       </div>
@@ -84,6 +85,7 @@
         <button id="preview-btn" class="btn ghost with-icon" title="Cihazlarda önizle: ana ekranlar, tarayıcı sekmesi, uygulama mağazaları"><i data-icon="eye"></i><span class="lbl">Önizle</span></button>
         <button id="snap" class="toggle on" title="Çalışma alanına ve diğer şekillere yapış (atlamak için Ctrl’ye bas)" aria-pressed="true"><i data-icon="magnet"></i><span class="lbl">Yapış</span></button>
         <button id="help" class="icon-btn" title="Yardım ve kısayollar (?)" data-icon="help"></button>
+        <button id="settings-btn" class="icon-btn" title="Ayarlar ve Hakkında" aria-label="Ayarlar" data-icon="gear"></button>
         <span class="sep"></span>
         <button id="zoom-out" class="icon-btn" title="Uzaklaştır (Ctrl+−)" data-icon="minus"></button>
         <button id="zoom-fit" class="zoom" title="Sığdır (Shift+1)">100%</button>
@@ -122,6 +124,7 @@
       </section>
 
       <aside class="panel">
+        <div class="panel-grip" id="panel-grip" role="separator" aria-orientation="horizontal" aria-label="Paneli büyütmek için yukarı, küçültmek için aşağı çek" title="Yukarı çek: büyüt · Aşağı çek: küçült · Çift dokun: büyüt/küçült"><span></span></div>
         <div class="tabs" role="tablist">
           <button role="tab" id="tab-design" class="on" aria-selected="true">Tasarım</button>
           <button role="tab" id="tab-layers" aria-selected="false">Katmanlar <span id="layer-count"></span></button>
@@ -392,6 +395,56 @@
           <p class="muted small">Kendi ikonlarını ve setlerini yükle; bu cihazda saklanır. SVG'ler düzenlenebilir şekil olarak eklenir; PNG/JPG'ler <b>Vektöre çevir</b> penceresinde açılır (istersen oradan referans resim yaparsın). Birden çok dosya ya da bir ZIP seçebilirsin.</p>
         </div>
         <div class="actions"><button value="cancel" class="btn ghost">Kapat</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="settings-dialog" class="wide settings-dialog">
+      <form method="dialog">
+        <h2>Ayarlar</h2>
+
+        <h3>Görünüm</h3>
+        <div class="set-row">
+          <div><b>Araç paneli yüksekliği</b><small>Tablet dik tutulunca alttaki paneli tutamacından yukarı çekerek büyütebilirsin.</small></div>
+          <button type="button" class="btn small" id="set-panel-reset">Varsayılana döndür</button>
+        </div>
+        <div class="set-row">
+          <div><b>Yapış</b><small>Şekiller çalışma alanına ve birbirine yapışsın.</small></div>
+          <label class="check"><input type="checkbox" id="set-snap" /><span>Açık</span></label>
+        </div>
+
+        <h3>Yapay zekâ</h3>
+        <div class="set-row">
+          <div><b>Model bağlantısı</b><small id="set-ai-state">Bağlı değil</small></div>
+          <button type="button" class="btn small" id="set-ai">Düzenle…</button>
+        </div>
+
+        <h3>Depolama</h3>
+        <div class="set-row">
+          <div><b>Bu cihazda kullanılan alan</b><small id="set-storage">Hesaplanıyor…</small></div>
+          <button type="button" class="btn small" id="set-projects">Projelerim…</button>
+        </div>
+
+        <h3>Güncelleme</h3>
+        <div class="set-row">
+          <div><b>Sürüm</b><small id="set-version"></small></div>
+          <button type="button" class="btn small" id="set-update">Güncellemeyi denetle</button>
+        </div>
+
+        <h3>Hakkında</h3>
+        <div class="about">
+          <img src="./icons/icon-192.png" alt="" width="56" height="56" />
+          <div>
+            <b>İCON</b>
+            <p class="muted small">Uygulama ikonu tasarla; iOS, Android, web ve masaüstü için tüm boyutları tek seferde dışa aktar. Projelerin, kitaplığın ve anahtarların yalnızca bu cihazda saklanır.</p>
+          </div>
+        </div>
+        <div class="thanks">
+          <b>Teşekkürler</b>
+          <p class="muted small">İCON, <a href="https://github.com/boysugi20/iconprism" target="_blank" rel="noopener">iconprism</a> (boysugi20, MIT lisansı) açık kaynak projesi temel alınarak Türkçeleştirildi ve geliştirildi.</p>
+          <p class="muted small">Kullanılan açık kaynak yazılımlar: <a href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor Icons</a> (MIT), <a href="http://paperjs.org" target="_blank" rel="noopener">Paper.js</a> (MIT), <a href="https://stuk.github.io/jszip/" target="_blank" rel="noopener">JSZip</a> (MIT), <a href="https://opentype.js.org" target="_blank" rel="noopener">opentype.js</a> (MIT), <a href="https://github.com/jankovicsandras/imagetracerjs" target="_blank" rel="noopener">imagetracerjs</a> (kamu malı) ve Google Fonts yazı tipleri (OFL).</p>
+        </div>
+
+        <div class="actions"><button value="cancel" class="btn primary">Kapat</button></div>
       </form>
     </dialog>
 

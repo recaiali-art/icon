@@ -56,7 +56,8 @@ self.addEventListener('fetch', (event) => {
   // Sayfa: önce internet, yoksa önbellekteki sürüm.
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).catch(async () => (await caches.match('index.html', { ignoreSearch: true })) || Response.error()),
+      // no-cache: tarayıcının HTTP önbelleğindeki eski sayfa yerine sunucuya sorar (yeni sürüm hemen gelsin).
+      fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).catch(async () => (await caches.match('index.html', { ignoreSearch: true })) || Response.error()),
     );
     return;
   }

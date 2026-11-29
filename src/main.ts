@@ -2364,3 +2364,144 @@ if (import.meta.env.PROD && location.protocol === 'https:' && 'serviceWorker' in
     navigator.serviceWorker.register(`./sw.js?v=${__BUILD__}`).catch(() => { /* çevrimdışı çalışma olmadan devam */ });
   });
 }
+
+// ---------------------------------------------------------------- İCON: alt paneli çekerek büyüt (dar ekran / dik tablet)
+
+const appEl = document.querySelector<HTMLElement>('.app')!;
+const grip = $('panel-grip');
+const PANEL_DEF = 300;
+const narrow = window.matchMedia('(max-width: 900px)');
+function panelMax() { return Math.max(160, appEl.clientHeight - 140); }
+function setPanelH(h: number | null, save = true) {
+  if (h == null) appEl.style.removeProperty('--panel-h');
+  else appEl.style.setProperty('--panel-h', `${Math.round(Math.min(panelMax(), Math.max(120, h)))}px`);
+  if (save) {
+    try {
+      if (h == null) localStorage.removeItem('icon:panelh');
+      else localStorage.setItem('icon:panelh', String(Math.round(h)));
+    } catch { /* yok say */ }
+  }
+}
+try { const h = Number(localStorage.getItem('icon:panelh')); if (h) setPanelH(h, false); } catch { /* yok say */ }
+
+let gripStart: { y: number; h: number; moved: boolean } | null = null;
+let lastTap = 0;
+grip.addEventListener('pointerdown', (e) => {
+  if (!narrow.matches) return;
+  e.preventDefault();
+  grip.setPointerCapture(e.pointerId);
+  const panel = document.querySelector<HTMLElement>('.panel')!;
+  gripStart = { y: e.clientY, h: panel.getBoundingClientRect().height, moved: false };
+  grip.classList.add('drag');
+});
+grip.addEventListener('pointermove', (e) => {
+  if (!gripStart) return;
+  const dy = gripStart.y - e.clientY;
+  if (Math.abs(dy) > 4) gripStart.moved = true;
+  if (gripStart.moved) setPanelH(gripStart.h + dy, false);
+});
+const gripEnd = () => {
+  if (!gripStart) return;
+  const { moved } = gripStart;
+  gripStart = null;
+  grip.classList.remove('drag');
+  const panel = document.querySelector<HTMLElement>('.panel')!;
+  if (moved) { setPanelH(panel.getBoundingClientRect().height); return; }
+  // Çift dokunma: büyük ↔ varsayılan
+  const now = Date.now();
+  if (now - lastTap < 350) {
+    const big = panel.getBoundingClientRect().height > PANEL_DEF + 40;
+    setPanelH(big ? PANEL_DEF : appEl.clientHeight * 0.62);
+    lastTap = 0;
+  } else lastTap = now;
+};
+grip.addEventListener('pointerup', gripEnd);
+grip.addEventListener('pointercancel', gripEnd);
+window.addEventListener('resize', () => {
+  const v = appEl.style.getPropertyValue('--panel-h');
+  if (v && parseFloat(v) > panelMax()) setPanelH(panelMax(), false);
+});
+
+// ---------------------------------------------------------------- İCON: ayarlar
+
+const settingsDialog = $<HTMLDialogElement>('settings-dialog');
+const isDesktopApp = location.protocol === 'app:';
+const buildDate = (() => {
+  const t = parseInt(__BUILD__, 36);
+  return Number.isFinite(t) && t > 1e12 ? new Date(t).toLocaleString('tr-TR', { dateStyle: 'long', timeStyle: 'short' }) : 'geliştirme sürümü';
+})();
+
+function fmtBytes(n: number) {
+  if (n < 1024 * 1024) return `${Math.max(1, Math.round(n / 1024))} KB`;
+  return `${(n / 1024 / 1024).toFixed(n < 100 * 1024 * 1024 ? 1 : 0)} MB`;
+}
+
+function openSettings() {
+  $<HTMLInputElement>('set-snap').checked = editor.snapOn;
+  $('set-ai-state').textContent = aiSettings
+    ? `${providerOf(aiSettings.provider).name} · ${aiSettings.model}`
+    : 'Bağlı değil. Yapay zekâ ile ikon çizmek için kendi anahtarını ekleyebilirsin.';
+  $('set-version').textContent = `Derleme: ${buildDate}${isDesktopApp ? ' · Masaüstü programı' : ''}`;
+  $('set-update').hidden = isDesktopApp;
+  const st = $('set-storage');
+  st.textContent = 'Hesaplanıyor…';
+  if (navigator.storage?.estimate) {
+    navigator.storage.estimate().then(({ usage, quota }) => {
+      st.textContent = usage != null
+        ? `${fmtBytes(usage)} kullanılıyor${quota ? ` (en çok ${fmtBytes(quota)})` : ''}. Projeler, Kitaplığım ve çevrimdışı dosyalar dahil.`
+        : 'Bilinmiyor.';
+    }).catch(() => { st.textContent = 'Bilinmiyor.'; });
+  } else st.textContent = 'Bu cihaz alanı bildirmiyor.';
+  $('settings-btn').classList.remove('has-update');
+  settingsDialog.showModal();
+}
+
+/** Yayındaki index.html'in kullandığı betik, şu an çalışandan farklıysa yeni sürüm vardır. */
+async function newerVersion(): Promise<boolean> {
+  if (isDesktopApp || location.protocol !== 'https:') return false;
+  const html = await (await fetch(`./index.html?t=${Date.now()}`, { cache: 'no-store' })).text();
+  const live = html.match(/src="([^"]*assets\/index-[^"]+\.js)"/)?.[1];
+  const mine = [...document.scripts].map((s) => s.getAttribute('src') || '').find((s) => /assets\/index-.+\.js/.test(s));
+  return !!live && !!mine && live.replace(/^\.\//, '') !== mine.replace(/^\.\//, '');
+}
+
+async function applyUpdate() {
+  try {
+    for (const k of await caches.keys()) if (k.startsWith('icon-') && k !== 'icon-fonts') await caches.delete(k);
+    const reg = await navigator.serviceWorker?.getRegistration();
+    await reg?.unregister();
+  } catch { /* yok say */ }
+  flushProject();
+  location.reload();
+}
+
+$('settings-btn').addEventListener('click', openSettings);
+$('set-snap').addEventListener('change', (e) => {
+  if ((e.target as HTMLInputElement).checked !== editor.snapOn) $('snap').click();
+});
+$('set-panel-reset').addEventListener('click', () => { setPanelH(null); toast('Panel yüksekliği varsayılana döndü.'); });
+$('set-ai').addEventListener('click', () => { settingsDialog.close(); openAiSettings(false); });
+$('set-projects').addEventListener('click', () => { settingsDialog.close(); openProjects(); });
+$('set-update').addEventListener('click', async () => {
+  const b = $<HTMLButtonElement>('set-update');
+  b.disabled = true;
+  b.textContent = 'Denetleniyor…';
+  try {
+    if (await newerVersion()) { toast('Yeni sürüm yükleniyor…'); await applyUpdate(); return; }
+    toast('En güncel sürümü kullanıyorsun.');
+  } catch {
+    toast('Denetlenemedi. İnternet bağlantını kontrol et.');
+  } finally {
+    b.disabled = false;
+    b.textContent = 'Güncellemeyi denetle';
+  }
+});
+
+// Açılışta sessizce denetle; yeni sürüm varsa ayarlar düğmesinde nokta ve kısa bir bildirim.
+window.setTimeout(() => {
+  newerVersion().then((yes) => {
+    if (!yes) return;
+    $('settings-btn').classList.add('has-update');
+    toast('Yeni sürüm hazır: Ayarlar → Güncellemeyi denetle');
+  }).catch(() => { /* çevrimdışı */ });
+}, 4000);
