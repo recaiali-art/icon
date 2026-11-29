@@ -5,6 +5,7 @@
 - Düzeltme: ş, Ş, ğ, Ğ ve İ harfleri artık metin aracında çiziliyor (önceden boş çıkıyordu).
 - Düzeltme: bazı yazı tiplerinde metnin bir kısmı kaybolabiliyordu.
 - Yüklediğin yazı tipleri bu cihazda saklanıyor; sayfa yenilenince kaybolmuyor. Seçicideki "Yüklediklerim" türünden kaldırılabilir.
+- Yeni logo: koyu petrol mavisi zemin üstünde daha büyük sarı daire ve kirpi. Sekme simgesi, tablet ana ekranı, iPhone ve masaüstü programı güncellendi.
 - Yatay tablette de seçili şeklin ayarları Renk, Boyut, Efekt ve Düzen sekmelerinde; sekmeler simgeli ve büyük.
 - Boyut ve Düzen düğmeleri yenilendi: simgeli, yazılı, aynı boyutta kutucuklar; sayı kutularında ▲▼ düğmeleri, oranı koruyan zincir düğmesi, ayrı kırmızı "Şekli sil".
 - Sol şeridin altında Projeler, Kitaplık, Yardım ve Ayarlar. Yardım ve Ayarlar üst çubuktan buraya taşındı.
