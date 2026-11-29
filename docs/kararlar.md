@@ -4,6 +4,13 @@ En yeni en üstte.
 
 ## 2026-11-29
 
+**K19 · Uygulamanın kendi renk seçicisi.**
+Tüm renk kutuları (dolgu, kontur, arka plan, efektler, paletler, vektöre çevirme) telefonun/tarayıcının kendi renk penceresi yerine İCON'un seçicisini açar (`src/colorpicker.ts`). Saydamlık seçicide değil, paneldeki Saydamlık bölümünde kalır. Damlalık yalnızca destekleyen fareli cihazlarda görünür. Gerekçe: Android'in 8 renkli penceresi çok ilkeldi.
+
+**K18 · Dik tablet arayüzü onaylanan taslağa uyduruldu; tüm renk kutuları 32 px.**
+Gerekçe: İlk sürüm taslaktan 4 yerde sapıyordu (üst çubuk, arka plan, kılavuzlar, önizleme yazısı); hazır geçiş kutuları çok büyüktü.
+
+
 **K17 · Panel bağlama duyarlı; seçili şeklin üstünde hızlı araç çubuğu var.**
 Seçim yokken çalışma alanı (arka plan, kılavuzlar, hızlı ekle), seçim varken o şeklin ayarları görünür; dik tablette sekmelere (Renk, Boyut, Efekt, Düzen) ayrılır. Gerekçe: Seçim yokken boş, gri alanlar kafa karıştırıyordu.
 

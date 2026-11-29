@@ -14,6 +14,7 @@ import { addFiles, createSet, deleteItems, deleteSet, filterItems, listItems, li
 import { loadPixels, trace } from './vectorize';
 import { DEFAULTS as VEC_DEFAULTS, type Img, type TraceOptions, type TraceResult } from './vectorize-core';
 import { activePalette, addColor, BG_GRADIENTS, copyPalette, createPalette, deletePalette, generatePalette, HARMONIES, isPreset, listPalettes, MAX_COLORS, onPalettesChange, PRESETS, removeColor, renamePalette, savePalette, setActivePalette, type Harmony } from './palettes';
+import { colorsInSvg, initColorPicker } from './colorpicker';
 import { addCustomFont, allFonts, fontInfo, loadFont, nearestWeight, WEIGHT_NAMES, type TextSpec } from './text';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -583,6 +584,7 @@ function syncPanel() {
   syncEffects();
   bgOn.checked = editor.background.enabled;
   bgFill.set(editor.background.fill);
+  syncBgPresets();
   $<HTMLButtonElement>('undo').disabled = !editor.canUndo;
   $<HTMLButtonElement>('redo').disabled = !editor.canRedo;
   $('empty').hidden = editor.layers().length > 0 || !!editing;
@@ -1543,6 +1545,7 @@ snapBtn.addEventListener('click', () => {
   editor.snapOn = !editor.snapOn;
   snapBtn.classList.toggle('on', editor.snapOn);
   snapBtn.setAttribute('aria-pressed', String(editor.snapOn));
+  $('snap-item-state').textContent = editor.snapOn ? 'Açık: şekiller alana ve birbirine yapışır' : 'Kapalı: şekiller serbest hareket eder';
 });
 
 // ---------------------------------------------------------------- panel tabs + layers
@@ -2367,16 +2370,52 @@ $('pal-copy').addEventListener('click', () => {
 });
 
 // Arka plan için hazır geçişler.
-$('bg-presets').innerHTML = BG_GRADIENTS.map(
-  (g, i) => `<button type="button" class="bg-preset" data-i="${i}" title="${esc(g.name)}" style="--a:${g.colors[0]};--b:${g.colors[1]}"></button>`,
-).join('');
+/** Arka plan için hazır seçenekler: iki düz renk ve hazır geçişler. Hepsi aynı boyutta küçük kutular. */
+const BG_SOLIDS = [{ name: 'Beyaz', color: '#ffffff' }, { name: 'Siyah', color: '#111111' }];
+$('bg-presets').innerHTML =
+  BG_SOLIDS.map((c, i) => `<button type="button" class="bg-preset" data-s="${i}" title="${c.name}" aria-label="${c.name}" style="--a:${c.color};--b:${c.color}"></button>`).join('') +
+  BG_GRADIENTS.map(
+    (g, i) => `<button type="button" class="bg-preset" data-i="${i}" title="${esc(g.name)}" aria-label="${esc(g.name)}" style="--a:${g.colors[0]};--b:${g.colors[1]}"></button>`,
+  ).join('');
 $('bg-presets').addEventListener('click', (e) => {
-  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-i]');
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.bg-preset');
   if (!b) return;
-  const g = BG_GRADIENTS[Number(b.dataset.i)];
   const cur = editor.background.fill;
+  if (b.dataset.s) {
+    editor.setBackground({ enabled: true, fill: { ...cur, type: 'solid', color: BG_SOLIDS[Number(b.dataset.s)].color } });
+    return;
+  }
+  const g = BG_GRADIENTS[Number(b.dataset.i)];
   const angle = cur.type === 'linear' ? cur.angle : 90;
   editor.setBackground({ enabled: true, fill: { type: 'linear', color: g.colors[0], color2: g.colors[1], angle } });
+});
+/** Şu anki arka plana uyan hazır kutuyu işaretler. */
+function syncBgPresets() {
+  const bg = editor.background;
+  const f = bg.fill;
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  $('bg-presets').querySelectorAll<HTMLButtonElement>('.bg-preset').forEach((b) => {
+    let on = false;
+    if (bg.enabled && b.dataset.s) on = f.type === 'solid' && same(f.color, BG_SOLIDS[Number(b.dataset.s)].color);
+    else if (bg.enabled && b.dataset.i) {
+      const g = BG_GRADIENTS[Number(b.dataset.i)];
+      on = (f.type === 'linear' || f.type === 'radial') && same(f.color, g.colors[0]) && same(f.color2, g.colors[1]);
+    }
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+}
+$('bg-custom-btn').addEventListener('click', () => {
+  const el = $('bg-fill');
+  el.hidden = !el.hidden;
+  $('bg-custom-btn').setAttribute('aria-expanded', String(!el.hidden));
+  $('bg-custom-btn').textContent = el.hidden ? 'Özel renk…' : 'Özel rengi gizle';
+});
+// Uygulamanın kendi renk seçicisi: tüm renk kutuları bunu açar.
+initColorPicker({
+  iconColors: () => { try { return colorsInSvg(editor.toSVG()); } catch { return []; } },
+  palette: () => activePalette(),
+  openPalettes: () => openPalettes(),
 });
 function openPalettes() {
   renderPaletteDialog();
