@@ -1,4 +1,9 @@
 import paper from 'paper/dist/paper-core';
+import { offsetStroke } from 'paperjs-offset';
+import {
+  arrowHead, dashArray, isOpenShape, resizeShape, shapePath,
+  type ArrowStyle, type CapStyle, type DashStyle, type EllipseMode, type JoinStyle, type LiveShape, type PresetId,
+} from './shapes';
 import { DEFAULT_TEXT, loadFont, nearestWeight, textPathData, type TextSpec } from './text';
 
 /** Artboard size in project units. Everything is designed at 1024 x 1024. */
@@ -6,7 +11,7 @@ export const ART = 1024;
 export const ACCENT = '#e4ff4f';
 const STORAGE_KEY = 'iconprism:doc';
 
-export type ToolName = 'select' | 'node' | 'rect' | 'ellipse' | 'polygon' | 'star' | 'line' | 'pen' | 'text';
+export type ToolName = 'select' | 'node' | 'rect' | 'ellipse' | 'polygon' | 'star' | 'preset' | 'line' | 'pen' | 'text';
 export type FillType = 'none' | 'solid' | 'linear' | 'radial';
 /** Geçişli dolgu mu (doğrusal ya da dairesel)? */
 export const isGradient = (t: FillType | undefined) => t === 'linear' || t === 'radial';
@@ -30,6 +35,24 @@ export interface Effects {
 export interface Stroke {
   color: string | null;
   width: number;
+  dash?: DashStyle;
+  cap?: CapStyle;
+  join?: JoinStyle;
+}
+
+/** Ayarları sonradan değiştirilebilen canlı şekil mi? (Yolu `data.shape`'ten üretilir.) */
+export function isLive(item: paper.Item | null | undefined): item is paper.CompoundPath {
+  return item instanceof paper.CompoundPath && !!item.data?.shape && !item.data?.text;
+}
+
+/** Ok başlı çizgi: çizgi ve ok başlarından oluşan grup. */
+export function isArrowGroup(item: paper.Item | null | undefined): item is paper.Group {
+  return item instanceof paper.Group && !!item.data?.arrow;
+}
+
+/** Açık çizgi (düz çizgi, kalemle açık yol ya da ok başlı çizgi). */
+export function isLineItem(item: paper.Item | null | undefined): boolean {
+  return (item instanceof paper.Path && !item.closed) || isArrowGroup(item) || (isLive(item) && isOpenShape(item.data.shape));
 }
 export interface Background {
   enabled: boolean;
@@ -272,6 +295,18 @@ export class Editor {
   newStroke: Stroke = { color: null, width: 24 };
   cornerRadius = 0;
   sides = 6;
+  /** Yeni şekillerin ayarları (seçim yokken paneldeki Şekil bölümünden değişir). */
+  shapeDefaults = {
+    radii: null as [number, number, number, number] | null,
+    polyRound: 0,
+    starPoints: 5,
+    starInner: 0.45,
+    starRound: 0,
+    ellipseMode: 'full' as EllipseMode,
+    ellipseAngle: 270,
+    ellipseRing: 0.55,
+    preset: 'kalp' as PresetId,
+  };
 
   /** Document changed and was committed to history. */
   onChange = () => {};
@@ -703,14 +738,17 @@ export class Editor {
     if (this.tool === 'pen' && t !== 'pen') this.finishPen();
     this.tool = t;
     paper.project.deselectAll();
-    if (t === 'node') this.selection.forEach((i) => (i.selected = true));
+    if (t === 'node') {
+      if (this.bakeLive()) this.commit();
+      this.selection.forEach((i) => (i.selected = true));
+    }
     this.drawUI();
     this.updateCursor();
     this.onTool();
   }
 
   private updateCursor() {
-    const draw = ['rect', 'ellipse', 'polygon', 'star', 'line', 'pen'].includes(this.tool);
+    const draw = ['rect', 'ellipse', 'polygon', 'star', 'preset', 'line', 'pen'].includes(this.tool);
     this.canvas.style.cursor = this.spaceDown ? 'grab' : this.tool === 'text' ? 'text' : draw ? 'crosshair' : 'default';
   }
 
@@ -835,7 +873,9 @@ export class Editor {
         if (d.moved) this.refEditing ? this.saveReference() : this.commit();
         return;
       case 'scale':
-        return this.refEditing ? this.saveReference() : this.commit();
+        if (this.refEditing) return this.saveReference();
+        this.normalizeLive(this.selection);
+        return this.commit();
       case 'handle':
         return this.commit();
       case 'segments':
@@ -943,10 +983,13 @@ export class Editor {
       this.styleNew(item, true);
     } else if (this.tool === 'polygon' || this.tool === 'star') {
       const r = Math.max(1, click ? 160 : to.getDistance(from));
-      item = this.tool === 'polygon'
-        ? new paper.Path.RegularPolygon(from, Math.max(3, this.sides), r)
-        : new paper.Path.Star(from, Math.max(3, this.sides), r, r * 0.45);
-      this.styleNew(item, false);
+      const D = this.shapeDefaults;
+      item = this.liveItem(
+        this.tool === 'polygon'
+          ? { kind: 'polygon', r, sides: Math.max(3, this.sides), round: D.polyRound }
+          : { kind: 'star', r, points: Math.max(3, D.starPoints), inner: D.starInner, round: D.starRound },
+        from,
+      );
     } else {
       let w = to.x - from.x;
       let h = to.y - from.y;
@@ -959,12 +1002,261 @@ export class Editor {
       if (mods(e).alt && !click) rect = new paper.Rectangle(from.subtract(new paper.Point(w, h)), from.add(new paper.Point(w, h)));
       if (click) rect = new paper.Rectangle(from.subtract(new paper.Point(128, 128)), new paper.Size(256, 256));
       if (rect.width < 1 || rect.height < 1) { d.item = null; return; }
-      item = this.tool === 'ellipse'
-        ? new paper.Path.Ellipse(rect)
-        : new paper.Path.Rectangle(rect, new paper.Size(Math.min(this.cornerRadius, rect.width / 2, rect.height / 2), Math.min(this.cornerRadius, rect.width / 2, rect.height / 2)));
-      this.styleNew(item, false);
+      const D = this.shapeDefaults;
+      const cr = this.cornerRadius;
+      const shape: LiveShape =
+        this.tool === 'ellipse'
+          ? { kind: 'ellipse', w: rect.width, h: rect.height, mode: D.ellipseMode, angle: D.ellipseAngle, ring: D.ellipseRing }
+          : this.tool === 'preset'
+            ? { kind: 'preset', w: rect.width, h: rect.height, preset: D.preset }
+            : { kind: 'rect', w: rect.width, h: rect.height, radii: D.radii ? [...D.radii] : [cr, cr, cr, cr] };
+      item = this.liveItem(shape, rect.center);
     }
     d.item = item;
+  }
+
+  /** Canlı şekil: kendi matrisini taşıyan bileşik yol; yolu ayarlarından üretilir. */
+  private liveItem(shape: LiveShape, center: paper.Point): paper.CompoundPath {
+    this.content.activate();
+    const item = new paper.CompoundPath({ applyMatrix: false });
+    item.translate(center);
+    item.pathData = shapePath(shape);
+    item.data.shape = shape;
+    this.styleNew(item, isOpenShape(shape));
+    return item;
+  }
+
+  /** Canlı şeklin yolunu ayarlarından yeniden üretir; yay ile dolu şekil arasında geçişte dolgu/kontur düzenlenir. */
+  private rebuildLive(item: paper.CompoundPath, next: LiveShape) {
+    const wasOpen = isOpenShape(item.data.shape);
+    const open = isOpenShape(next);
+    item.data.shape = next;
+    item.pathData = shapePath(next);
+    if (open && !wasOpen) {
+      // Yay bir çizgidir: dolgunun rengi konturda devam eder.
+      const f = readFill(item);
+      if (!item.strokeColor || item.strokeWidth <= 0) {
+        item.strokeColor = new paper.Color(f.type === 'none' ? '#ffffff' : f.color);
+        item.strokeWidth = Math.max(8, Math.round(Math.min(next.kind === 'ellipse' ? next.w : 200, next.kind === 'ellipse' ? next.h : 200) * 0.12));
+      }
+      item.strokeCap = 'round';
+      applyFill(item, { ...f, type: 'none' });
+    } else if (!open && wasOpen) {
+      const f = readFill(item);
+      if (f.type === 'none' && item.strokeColor) {
+        applyFill(item, solid(hex(item.strokeColor)));
+        item.strokeColor = null;
+      }
+    } else if (isGradient(item.data.fill?.type)) applyFill(item, item.data.fill);
+  }
+
+  /** Canlı şekli düz şekle çevirir (nokta düzenleme ve birleştirme için). */
+  bakeLive(items: paper.Item[] = this.selection): number {
+    let n = 0;
+    for (const it of items) {
+      if (!isLive(it)) continue;
+      delete it.data.shape;
+      it.applyMatrix = true;
+      n++;
+    }
+    return n;
+  }
+
+  /**
+   * Ölçeklenen canlı şekillerde ölçeği matristen alıp şeklin ölçülerine işler; böylece köşe
+   * yuvarlaklığı ve yıldız uçları esnemez. Eğilmiş (skew) matrislerde dokunulmaz.
+   */
+  private normalizeLive(items: paper.Item[]) {
+    for (const it of items) {
+      if (!isLive(it)) continue;
+      const m = it.matrix;
+      const dec = m.decompose() as { translation: paper.Point; rotation: number; scaling: paper.Point; skewing: paper.Point };
+      if (!dec || Math.abs(dec.skewing.x) > 1e-3 || Math.abs(dec.skewing.y) > 1e-3) continue;
+      const { x: sx, y: sy } = dec.scaling;
+      if (Math.abs(Math.abs(sx) - 1) < 1e-6 && Math.abs(Math.abs(sy) - 1) < 1e-6) continue;
+      const next = resizeShape(it.data.shape, sx, sy);
+      if (!next) continue;
+      const rebuilt = new paper.Matrix().translate(dec.translation).rotate(dec.rotation, new paper.Point(0, 0)).scale(Math.sign(sx) || 1, Math.sign(sy) || 1);
+      // Matris gerçekten bu parçalardan oluşuyor mu? (Değilse dokunma.)
+      const check = new paper.Matrix().translate(dec.translation).rotate(dec.rotation, new paper.Point(0, 0)).scale(sx, sy);
+      const same = [m.a - check.a, m.b - check.b, m.c - check.c, m.d - check.d, m.tx - check.tx, m.ty - check.ty].every((v) => Math.abs(v) < 1e-6 * Math.max(1, Math.abs(sx), Math.abs(sy)) + 1e-6);
+      if (!same) continue;
+      it.matrix = rebuilt;
+      this.rebuildLive(it, next);
+    }
+  }
+
+  /** Seçili canlı şekillerin ayarlarını değiştirir; seçim yoksa yeni şekillerin ayarlarını. */
+  updateShape(patch: Partial<{ radii: [number, number, number, number]; sides: number; polyRound: number; starPoints: number; starInner: number; starRound: number; ellipseMode: EllipseMode; ellipseAngle: number; ellipseRing: number; preset: PresetId }>, final = true) {
+    const live = this.selection.filter(isLive);
+    if (!live.length) {
+      if (patch.sides !== undefined) this.sides = patch.sides;
+      if (patch.radii) { this.shapeDefaults.radii = patch.radii; this.cornerRadius = patch.radii[0]; }
+      Object.assign(this.shapeDefaults, Object.fromEntries(Object.entries(patch).filter(([k]) => k !== 'sides' && k !== 'radii')));
+      return;
+    }
+    for (const it of live) {
+      const s = it.data.shape as LiveShape;
+      let next: LiveShape = s;
+      if (s.kind === 'rect' && patch.radii) next = { ...s, radii: patch.radii };
+      if (s.kind === 'polygon') next = { ...s, sides: patch.sides ?? s.sides, round: patch.polyRound ?? s.round };
+      if (s.kind === 'star') next = { ...s, points: patch.starPoints ?? s.points, inner: patch.starInner ?? s.inner, round: patch.starRound ?? s.round };
+      if (s.kind === 'ellipse') next = { ...s, mode: patch.ellipseMode ?? s.mode, angle: patch.ellipseAngle ?? s.angle, ring: patch.ellipseRing ?? s.ring };
+      if (s.kind === 'preset' && patch.preset) next = { ...s, preset: patch.preset };
+      if (next !== s) this.rebuildLive(it, next);
+    }
+    if (final) this.commit();
+    else { this.drawUI(); this.onLive(); }
+  }
+
+  /** İlk seçili canlı şeklin ayarları (panel için). */
+  get liveShape(): LiveShape | null {
+    const it = this.selection.find(isLive);
+    return it ? (it.data.shape as LiveShape) : null;
+  }
+
+  // ---------------------------------------------------------------- çizgi
+
+  /** Ok başlı grubun çizgisi; düz öge için kendisi. Kontur ayarları bu öğeye uygulanır. */
+  private strokeTarget(it: paper.Item): paper.Item {
+    return isArrowGroup(it) ? (it.children.find((c) => c.data.arrowLine) ?? it) : it;
+  }
+
+  private applyStrokeStyle(it: paper.Item, s: Stroke) {
+    const dash = s.dash ?? it.data.strokeStyle?.dash ?? 'solid';
+    const cap = s.cap ?? it.data.strokeStyle?.cap ?? (it.strokeCap as CapStyle) ?? 'round';
+    const join = s.join ?? it.data.strokeStyle?.join ?? (it.strokeJoin as JoinStyle) ?? 'round';
+    it.data.strokeStyle = { dash, cap, join };
+    // Noktalı çizgi yuvarlak uç ister (sıfır boylu parçalar nokta olur).
+    it.strokeCap = dash === 'dot' ? 'round' : cap;
+    it.strokeJoin = join;
+    it.miterLimit = 8;
+    it.dashArray = dashArray(dash, it.strokeWidth);
+  }
+
+  private refreshArrows(g: paper.Group) {
+    g.children.filter((c) => c.data.arrowHead).forEach((c) => c.remove());
+    const line = g.children.find((c) => c.data.arrowLine) as paper.Path | undefined;
+    if (!line || !line.length) return;
+    const color = line.strokeColor ? hex(line.strokeColor) : '#ffffff';
+    const w = line.strokeWidth || 8;
+    const head = (pt: paper.Point, dir: paper.Point) => {
+      const h = new paper.Path({ pathData: arrowHead([pt.x, pt.y], [dir.x, dir.y], w), insert: false });
+      h.fillColor = new paper.Color(color);
+      h.strokeColor = null;
+      h.data = { arrowHead: true };
+      g.addChild(h);
+    };
+    head(line.lastSegment.point, line.getTangentAt(line.length));
+    if (g.data.arrow === 'both') head(line.firstSegment.point, line.getTangentAt(0).multiply(-1));
+  }
+
+  /** Seçili çizgilere ok başı ekler ya da kaldırır. */
+  setArrow(mode: ArrowStyle) {
+    const out: paper.Item[] = [];
+    let changed = false;
+    for (const it of this.selection) {
+      let group: paper.Group | null = isArrowGroup(it) ? it : null;
+      const line = (group ? group.children.find((c) => c.data.arrowLine) : it) as paper.Item | undefined;
+      if (!line || !(line instanceof paper.Path) || line.closed) { out.push(it); continue; }
+      changed = true;
+      if (mode === 'none') {
+        if (group) {
+          line.data.arrowLine = undefined;
+          group.parent.insertChild(group.index, line);
+          group.remove();
+        }
+        out.push(line);
+        continue;
+      }
+      if (!group) {
+        group = new paper.Group({ insert: false });
+        group.insertAbove(line);
+        group.addChild(line);
+        line.data.arrowLine = true;
+        group.data = { arrow: mode, label: 'Oklu çizgi' };
+      }
+      group.data.arrow = mode;
+      this.refreshArrows(group);
+      out.push(group);
+    }
+    if (!changed) return false;
+    this.select(out);
+    this.commit();
+    return true;
+  }
+
+  /** Seçili şekillerin konturunu dolgulu şekle çevirir. Açık çizgi tamamen şekle dönüşür. */
+  outlineStroke(): number {
+    let made = 0;
+    const out: paper.Item[] = [];
+    for (const it of [...this.selection]) {
+      const target = this.strokeTarget(it);
+      if (!(target instanceof paper.Path || target instanceof paper.CompoundPath) || !target.strokeColor || target.strokeWidth <= 0) { out.push(it); continue; }
+      const src = target.clone({ insert: false }) as paper.PathItem;
+      if (!src.applyMatrix) src.applyMatrix = true;
+      if (target.parent !== this.content) src.transform(target.parent.globalMatrix.prepended(this.content.globalMatrix.inverted()));
+      const style = target.data.strokeStyle ?? {};
+      let cap = (style.dash === 'dot' ? 'round' : style.cap ?? target.strokeCap ?? 'round') as CapStyle;
+      if (cap === 'square' && src instanceof paper.Path && !src.closed && src.length) {
+        // Kare uç = düz uç + çizgiyi iki uçtan yarım kalınlık uzatmak.
+        const half = target.strokeWidth / 2;
+        src.firstSegment.point = src.firstSegment.point.subtract(src.getTangentAt(0).multiply(half));
+        src.lastSegment.point = src.lastSegment.point.add(src.getTangentAt(src.length).multiply(half));
+      }
+      if (cap === 'square') cap = 'butt';
+      let shape = offsetStroke(src as paper.Path, target.strokeWidth / 2, {
+        cap: cap as 'round' | 'butt',
+        join: (style.join ?? target.strokeJoin ?? 'round') as JoinStyle,
+        insert: false,
+      }) as paper.PathItem;
+      if (isArrowGroup(it)) {
+        for (const h of it.children.filter((c) => c.data.arrowHead) as paper.PathItem[]) {
+          const hh = h.clone({ insert: false }) as paper.PathItem;
+          shape = shape.unite(hh, { insert: false }) as paper.PathItem;
+        }
+      }
+      this.cleanDerived(shape);
+      shape.data = { label: 'Kontur şekli' };
+      applyFill(shape, solid(hex(target.strokeColor)));
+      const open = isLineItem(it) || readFill(target).type === 'none';
+      shape.insertAbove(it);
+      if (open) it.remove();
+      else { target.strokeColor = null; target.dashArray = []; }
+      out.push(shape);
+      made++;
+    }
+    if (made) {
+      this.select(out);
+      this.commit();
+    }
+    return made;
+  }
+
+  // ---------------------------------------------------------------- dairesel çoğaltma
+
+  /** Seçimi bir merkez etrafında eşit aralıklarla kopyalar ve hepsini bir grupta toplar. */
+  radialRepeat(count: number, around: 'canvas' | 'self') {
+    const items = this.sorted();
+    if (!items.length || count < 2) return false;
+    const b = this.selBounds();
+    const center = around === 'canvas' || !b ? new paper.Point(ART / 2, ART / 2) : b.center;
+    const all: paper.Item[] = [...items];
+    for (let k = 1; k < count; k++) {
+      for (const it of items) {
+        const c = it.clone();
+        c.rotate((360 * k) / count, center);
+        if (c.data) c.data.rotation = ((((c.data.rotation ?? 0) + (360 * k) / count) % 360) + 540) % 360 - 180;
+        all.push(c);
+      }
+    }
+    const g = new paper.Group();
+    g.insertAbove(items[items.length - 1]);
+    g.addChildren(all);
+    g.data = { label: 'Dairesel çoğaltma' };
+    this.select([g]);
+    this.commit();
+    return true;
   }
 
   /** Applies the current new-shape style. Lines and open paths get a stroke only. */
@@ -973,15 +1265,14 @@ export class Editor {
       applyFill(item, { ...this.newFill, type: 'none' });
       item.strokeColor = new paper.Color(this.newStroke.color ?? (this.newFill.type === 'none' ? '#ffffff' : this.newFill.color));
       item.strokeWidth = this.newStroke.width || 24;
-      item.strokeCap = 'round';
-      item.strokeJoin = 'round';
+      this.applyStrokeStyle(item, { ...this.newStroke, cap: this.newStroke.cap ?? 'round', join: this.newStroke.join ?? 'round' });
       return;
     }
     applyFill(item, this.newFill);
     if (this.newStroke.color) {
       item.strokeColor = new paper.Color(this.newStroke.color);
       item.strokeWidth = this.newStroke.width;
-      item.strokeJoin = 'round';
+      this.applyStrokeStyle(item, { ...this.newStroke, join: this.newStroke.join ?? 'round' });
     }
   }
 
@@ -1104,6 +1395,7 @@ export class Editor {
     let owner: paper.Item = hit.item;
     while (owner.parent && owner.parent !== this.content) owner = owner.parent;
     if (!this.selection.includes(owner)) this.select(mods(e).shift ? [...this.selection, owner] : [owner]);
+    if (isLive(owner) && this.bakeLive([owner])) this.commit();
     if (isText(owner)) {
       this.convertToShape([owner]);
       this.select(this.selection);
@@ -1417,6 +1709,7 @@ export class Editor {
     result.data = { ...base.data };
     delete result.data.text;
     delete result.data.rotation;
+    delete result.data.shape;
     const baseFill = readFill(base);
     if (isGradient(baseFill.type)) applyFill(result, baseFill);
     items.forEach((i) => i.remove());
@@ -1558,6 +1851,7 @@ export class Editor {
       if (sx !== 1 || sy !== 1) i.scale(sx, sy, b.topLeft);
       i.translate(new paper.Point(next.x - b.x, next.y - b.y));
     });
+    if (!this.refEditing) this.normalizeLive(this.selection);
     if (this.refEditing) {
       this.saveReference();
       this.drawUI();
@@ -1723,10 +2017,12 @@ export class Editor {
 
   setStroke(s: Stroke, final: boolean) {
     if (!this.selection.length) { this.newStroke = { ...s }; return; }
-    for (const i of this.selection) {
+    for (const sel of this.selection) {
+      const i = this.strokeTarget(sel);
       i.strokeColor = s.color ? new paper.Color(s.color) : null;
       i.strokeWidth = s.width;
-      i.strokeJoin = 'round';
+      this.applyStrokeStyle(i, s);
+      if (isArrowGroup(sel)) this.refreshArrows(sel);
     }
     final ? this.commit() : this.onLive();
   }
@@ -1738,10 +2034,13 @@ export class Editor {
 
   /** Fill, stroke and opacity of the first selected item, or the new-shape style. */
   currentStyle(): { fill: Fill; stroke: Stroke; opacity: number } {
-    const it = this.selection[0];
-    if (!it) return { fill: this.newFill, stroke: this.newStroke, opacity: 1 };
-    const stroke = it.strokeColor && it.strokeWidth > 0 ? { color: hex(it.strokeColor), width: it.strokeWidth } : { color: null, width: it.strokeWidth || 24 };
-    return { fill: readFill(it), stroke, opacity: it.opacity };
+    const sel = this.selection[0];
+    if (!sel) return { fill: this.newFill, stroke: this.newStroke, opacity: 1 };
+    const it = this.strokeTarget(sel);
+    const st = it.data?.strokeStyle ?? {};
+    const style = { dash: (st.dash ?? 'solid') as DashStyle, cap: (st.cap ?? it.strokeCap ?? 'round') as CapStyle, join: (st.join ?? it.strokeJoin ?? 'round') as JoinStyle };
+    const stroke = it.strokeColor && it.strokeWidth > 0 ? { color: hex(it.strokeColor), width: it.strokeWidth, ...style } : { color: null, width: it.strokeWidth || 24, ...style };
+    return { fill: readFill(sel), stroke, opacity: sel.opacity };
   }
 
   /**
@@ -2011,7 +2310,7 @@ export class Editor {
     const arrows: Record<string, [number, number]> = { arrowleft: [-step, 0], arrowright: [step, 0], arrowup: [0, -step], arrowdown: [0, step] };
     if (arrows[k]) { e.preventDefault(); this.nudge(...arrows[k]); return; }
     if (e.shiftKey && e.code === 'Digit1') { this.fit(); return; }
-    const tools: Record<string, ToolName> = { v: 'select', a: 'node', r: 'rect', o: 'ellipse', y: 'polygon', s: 'star', l: 'line', p: 'pen', t: 'text' };
+    const tools: Record<string, ToolName> = { v: 'select', a: 'node', r: 'rect', o: 'ellipse', y: 'polygon', s: 'star', h: 'preset', l: 'line', p: 'pen', t: 'text' };
     if (tools[k] && !e.altKey) this.setTool(tools[k]);
   }
 }

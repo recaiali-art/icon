@@ -1438,3 +1438,16 @@ input[type='color'] { cursor: pointer; }
 .layers-foot { padding: 4px 10px 8px; }
 .layers-foot[hidden] { display: none; }
 .layers-foot .btn { width: 100%; height: 44px; justify-content: center; gap: 6px; border-radius: 10px; }
+
+/* ---------------------------------------------------------------- şekil ve kontur ayarları */
+
+.seg.four { grid-template-columns: repeat(4, 1fr); }
+.sg { display: grid; gap: 8px; }
+.preset-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.preset-grid button { display: grid; justify-items: center; gap: 2px; padding: 6px 2px; border: 1px solid var(--line-strong); border-radius: 6px; background: transparent; color: var(--muted); font-size: 10.5px; }
+.preset-grid button svg { width: 28px; height: 28px; fill: currentColor; }
+.preset-grid button.on { border-color: var(--accent); color: var(--text); background: var(--raised); }
+.preset-grid button.on svg { fill: var(--accent); }
+.stroke-style { display: grid; gap: 6px; }
+.ss-row { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 8px; }
+.ss-row > span { font: 500 10.5px var(--mono); color: var(--muted); letter-spacing: 0.04em; }

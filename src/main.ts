@@ -1,6 +1,7 @@
 import './style.css';
 import paper from 'paper/dist/paper-core';
-import { Editor, isText, readFill, type Align, type BooleanOp, type Effects, type Fill, type ToolName } from './editor';
+import { Editor, isArrowGroup, isLineItem, isLive, isText, readFill, type Align, type BooleanOp, type Effects, type Fill, type ToolName } from './editor';
+import { PRESETS as SHAPE_PRESETS, presetPath, SHAPE_NAMES, type ArrowStyle, type CapStyle, type DashStyle, type EllipseMode, type JoinStyle, type LiveShape, type PresetId } from './shapes';
 import { buildZip, parseSizes, slug } from './export';
 import { TEMPLATES, type Template } from './templates';
 import { buildMessages, chat, EXAMPLES, extractSvg, isReady, listModels, loadSettings, PROVIDERS, sanitizeSvg, saveSettings, suggestModel, type AiSettings } from './ai';
@@ -27,7 +28,8 @@ const TOOLS: { id: ToolName; label: string; short: string; key: string; desc: st
   { id: 'ellipse', label: 'Elips', short: 'Daire', key: 'O', desc: 'Daire ve oval çiz.', hint: 'Çizmek için sürükle. Daire için Shift, merkezden için Alt.' },
   { id: 'polygon', label: 'Çokgen', short: 'Çokgen', key: 'Y', desc: 'Üçgen, altıgen ve daha fazlasını çiz.', hint: 'Merkezden dışa doğru sürükle. Kenar sayısını Şekil araçları’ndan ayarla.' },
   { id: 'star', label: 'Yıldız', short: 'Yıldız', key: 'S', desc: 'İstediğin sayıda uçlu yıldız çiz.', hint: 'Merkezden dışa doğru sürükle. Uç sayısını Şekil araçları’ndan ayarla.' },
-  { id: 'line', label: 'Çizgi', short: 'Çizgi', key: 'L', desc: 'Düz çizgi çiz.', hint: 'Çizmek için sürükle. Shift 45°’ye yapıştırır. Kontur rengini ve kalınlığını kullanır.' },
+  { id: 'preset', label: 'Hazır şekil', short: 'Şekil', key: 'H', desc: 'Kalp, ok, balon, damla, hilal ve diğerleri.', hint: 'Çizmek için sürükle. Kare için Shift. Hangi şeklin çizileceğini Şekil bölümünden seç.' },
+  { id: 'line', label: 'Çizgi', short: 'Çizgi', key: 'L', desc: 'Düz çizgi çiz.', hint: 'Çizmek için sürükle. Shift 45°’ye yapıştırır. Rengi, kalınlığı, stili ve ok başını Kontur bölümünden ayarla.' },
   { id: 'pen', label: 'Kalem', short: 'Kalem', key: 'P', desc: 'Kendi şeklini nokta nokta çiz.', hint: 'Köşe için tıkla, eğri için sürükle. Kapatmak için ilk noktaya tıkla, bitirmek için Enter.' },
   { id: 'text', label: 'Metin', short: 'Yazı', key: 'T', desc: 'Gerçek yazı tipleriyle yaz.', hint: 'Yazmak için tıkla. Enter bitirir, Shift+Enter satır ekler, Esc vazgeçer. Düzenlemek için metne çift tıkla.' },
 ];
@@ -654,12 +656,167 @@ const opacity = $<HTMLInputElement>('f-opacity');
 opacity.addEventListener('input', () => editor.setOpacity(Number(opacity.value), false));
 opacity.addEventListener('change', () => editor.setOpacity(Number(opacity.value), true));
 
+// ---------------------------------------------------------------- şekil ayarları (canlı şekiller)
+
 const dRadius = $<HTMLInputElement>('d-radius');
+const dSplit = $<HTMLInputElement>('d-split');
+const dCorners = [...document.querySelectorAll<HTMLInputElement>('#d-corners input')];
 const dSides = $<HTMLInputElement>('d-sides');
-dRadius.value = String(editor.cornerRadius);
-dSides.value = String(editor.sides);
-dRadius.addEventListener('change', () => (editor.cornerRadius = Math.max(0, Number(dRadius.value) || 0)));
-dSides.addEventListener('change', () => (editor.sides = Math.min(64, Math.max(3, Math.round(Number(dSides.value) || 3)))));
+const dPolyRound = $<HTMLInputElement>('d-poly-round');
+const dPoints = $<HTMLInputElement>('d-points');
+const dStarRound = $<HTMLInputElement>('d-star-round');
+const dInner = $<HTMLInputElement>('d-inner');
+const dAngle = $<HTMLInputElement>('d-angle');
+const dRing = $<HTMLInputElement>('d-ring');
+const SHAPE_KINDS: Partial<Record<ToolName, LiveShape['kind']>> = { rect: 'rect', ellipse: 'ellipse', polygon: 'polygon', star: 'star', preset: 'preset' };
+const num = (el: HTMLInputElement, min: number, max = Infinity) => Math.min(max, Math.max(min, Number(el.value) || 0));
+
+$('d-presets').innerHTML = SHAPE_PRESETS.map(
+  (p) => `<button type="button" data-preset="${p.id}" title="${p.name}" aria-label="${p.name}"><svg viewBox="-50 -50 100 100" aria-hidden="true"><path d="${presetPath(p.id, 90, 90)}"/></svg>${p.name.split(' ')[0]}</button>`,
+).join('');
+
+/** Paneldeki şekil ayarlarının hangi şekle ait olduğu: seçili canlı şekil, yoksa seçili çizim aracı. */
+function shapeContext(): { kind: LiveShape['kind'] | null; live: LiveShape | null } {
+  const live = editor.liveShape;
+  if (live) return { kind: live.kind, live };
+  return { kind: editor.selection.length ? null : SHAPE_KINDS[editor.tool] ?? null, live: null };
+}
+
+function syncShapePanel() {
+  const { kind, live } = shapeContext();
+  $('shape-scope').textContent = live ? SHAPE_NAMES[live.kind].toLocaleLowerCase('tr') : 'yeni şekiller';
+  document.querySelectorAll<HTMLElement>('#shape-block .sg').forEach((g) => (g.hidden = g.dataset.kind !== kind));
+  if (!kind) return;
+  const D = editor.shapeDefaults;
+  const set = (el: HTMLInputElement, v: number) => { if (document.activeElement !== el) el.value = String(Math.round(v * 10) / 10); };
+  if (kind === 'rect') {
+    const radii = live?.kind === 'rect' ? live.radii : D.radii ?? [editor.cornerRadius, editor.cornerRadius, editor.cornerRadius, editor.cornerRadius];
+    const split = radii.some((r) => r !== radii[0]) || dSplit.checked;
+    dSplit.checked = split;
+    $('d-corners').hidden = !split;
+    set(dRadius, radii[0]);
+    dCorners.forEach((el) => set(el, radii[Number(el.dataset.corner)]));
+  } else if (kind === 'polygon') {
+    set(dSides, live?.kind === 'polygon' ? live.sides : editor.sides);
+    set(dPolyRound, live?.kind === 'polygon' ? live.round : D.polyRound);
+  } else if (kind === 'star') {
+    set(dPoints, live?.kind === 'star' ? live.points : D.starPoints);
+    set(dStarRound, live?.kind === 'star' ? live.round : D.starRound);
+    // Sivrilik: iç yarıçap küçüldükçe uçlar sivrilir.
+    const inner = live?.kind === 'star' ? live.inner : D.starInner;
+    dInner.value = String(Math.round((1 - inner) * 100));
+    $('d-inner-val').textContent = `%${dInner.value}`;
+  } else if (kind === 'ellipse') {
+    const mode = live?.kind === 'ellipse' ? live.mode : D.ellipseMode;
+    const angle = live?.kind === 'ellipse' ? live.angle : D.ellipseAngle;
+    const ring = live?.kind === 'ellipse' ? live.ring : D.ellipseRing;
+    $('d-emode').querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.classList.toggle('on', b.dataset.v === mode));
+    $('d-angle-row').hidden = mode === 'full';
+    $('d-ring-row').hidden = mode !== 'ring';
+    dAngle.value = String(angle);
+    $('d-angle-val').textContent = `${angle}°`;
+    dRing.value = String(Math.round((1 - ring) * 100));
+    $('d-ring-val').textContent = `%${dRing.value}`;
+  } else if (kind === 'preset') {
+    const id = live?.kind === 'preset' ? live.preset : D.preset;
+    $('d-presets').querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.classList.toggle('on', b.dataset.preset === id));
+  }
+}
+
+function emitShape(patch: Parameters<Editor['updateShape']>[0], final = true) {
+  editor.updateShape(patch, final);
+  if (final) syncPanel();
+  else syncShapePanel();
+}
+
+function emitRadii() {
+  const all = num(dRadius, 0);
+  const radii = (dSplit.checked ? [0, 1, 2, 3].map((i) => num(dCorners.find((el) => el.dataset.corner === String(i))!, 0)) : [all, all, all, all]) as [number, number, number, number];
+  emitShape({ radii });
+}
+dRadius.addEventListener('change', () => {
+  dCorners.forEach((el) => (el.value = dRadius.value));
+  emitRadii();
+});
+dSplit.addEventListener('change', () => {
+  $('d-corners').hidden = !dSplit.checked;
+  if (!dSplit.checked) emitRadii();
+});
+dCorners.forEach((el) => el.addEventListener('change', emitRadii));
+dSides.addEventListener('change', () => emitShape({ sides: Math.round(num(dSides, 3, 64)) }));
+dPolyRound.addEventListener('change', () => emitShape({ polyRound: num(dPolyRound, 0) }));
+dPoints.addEventListener('change', () => emitShape({ starPoints: Math.round(num(dPoints, 3, 64)) }));
+dStarRound.addEventListener('change', () => emitShape({ starRound: num(dStarRound, 0) }));
+dInner.addEventListener('input', () => emitShape({ starInner: 1 - num(dInner, 5, 95) / 100 }, false));
+dInner.addEventListener('change', () => emitShape({ starInner: 1 - num(dInner, 5, 95) / 100 }));
+dAngle.addEventListener('input', () => emitShape({ ellipseAngle: num(dAngle, 10, 360) }, false));
+dAngle.addEventListener('change', () => emitShape({ ellipseAngle: num(dAngle, 10, 360) }));
+dRing.addEventListener('input', () => emitShape({ ellipseRing: 1 - num(dRing, 5, 95) / 100 }, false));
+dRing.addEventListener('change', () => emitShape({ ellipseRing: 1 - num(dRing, 5, 95) / 100 }));
+$('d-emode').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+  if (b) emitShape({ ellipseMode: b.dataset.v as EllipseMode });
+});
+$('d-presets').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-preset]');
+  if (b) emitShape({ preset: b.dataset.preset as PresetId });
+});
+
+// ---------------------------------------------------------------- kontur stili, ok başı, çizgiyi şekle çevir
+
+function strokeStyleNow() {
+  return editor.currentStyle().stroke;
+}
+function segPick(id: string, cb: (v: string) => void) {
+  $(id).addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+    if (b) cb(b.dataset.v!);
+  });
+}
+function emitStrokeStyle(patch: { dash?: DashStyle; cap?: CapStyle; join?: JoinStyle }) {
+  const st = strokeStyleNow();
+  // Stil seçmek konturu da açar.
+  const color = st.color ?? (sOn.checked ? sColor.value : sColor.value);
+  editor.setStroke({ ...st, color, ...patch }, true);
+  syncPanel();
+}
+segPick('s-dash', (v) => emitStrokeStyle({ dash: v as DashStyle }));
+segPick('s-cap', (v) => emitStrokeStyle({ cap: v as CapStyle }));
+segPick('s-join', (v) => emitStrokeStyle({ join: v as JoinStyle }));
+segPick('s-arrow', (v) => { if (editor.setArrow(v as ArrowStyle)) syncPanel(); });
+$('s-outline').addEventListener('click', () => {
+  const dashed = editor.selection.some((i) => (i.data?.strokeStyle?.dash ?? 'solid') !== 'solid');
+  const n = editor.outlineStroke();
+  if (!n) toast('Önce konturu olan bir şekil ya da çizgi seç.');
+  else if (dashed) toast('Kesik ya da noktalı çizgi düz şekil olarak çevrildi.');
+  syncPanel();
+});
+
+function syncStrokeStyle() {
+  const st = strokeStyleNow();
+  const n = editor.selection.length;
+  const lineSel = n > 0 && editor.selection.every((i) => isLineItem(i));
+  const lineTool = n === 0 && (editor.tool === 'line' || editor.tool === 'pen');
+  $('stroke-style').hidden = !st.color && !lineSel && !lineTool;
+  const on = (id: string, v: string | undefined) => $(id).querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+  on('s-dash', st.dash ?? 'solid');
+  on('s-cap', st.cap ?? 'round');
+  on('s-join', st.join ?? 'round');
+  const arrowable = n > 0 && editor.selection.every((i) => isArrowGroup(i) || (i instanceof paper.Path && !i.closed));
+  $('s-arrow-row').hidden = !arrowable;
+  on('s-arrow', isArrowGroup(editor.selection[0]) ? editor.selection[0].data.arrow : 'none');
+  $<HTMLButtonElement>('s-outline').hidden = n === 0 || !st.color;
+}
+
+// ---------------------------------------------------------------- dairesel çoğaltma
+
+$('r-go').addEventListener('click', () => {
+  const count = Math.round(num($<HTMLInputElement>('r-count'), 2, 48));
+  if (editor.radialRepeat(count, $<HTMLSelectElement>('r-around').value as 'canvas' | 'self')) {
+    toast(`${count} kopya bir grupta toplandı. Ayırmak için Grubu çöz.`);
+    syncPanel();
+  }
+});
 
 // ---------------------------------------------------------------- background + guides
 
@@ -678,7 +835,8 @@ const round = (n: number) => Math.round(n * 10) / 10;
 
 function syncPanel() {
   const n = editor.selection.length;
-  const kind = n === 1 ? editor.selection[0].className.replace('PointText', 'Metin').replace('CompoundPath', 'Bileşik şekil').replace('Path', 'Şekil').replace('Group', 'Grup').replace('Raster', 'Resim') : 'öge';
+  const one = editor.selection[0];
+  const kind = n === 1 && isText(one) ? 'Metin' : n === 1 && isLive(one) ? SHAPE_NAMES[(one.data.shape as LiveShape).kind] : n === 1 && isArrowGroup(one) ? 'Oklu çizgi' : n === 1 ? editor.selection[0].className.replace('PointText', 'Metin').replace('CompoundPath', 'Bileşik şekil').replace('Path', 'Şekil').replace('Group', 'Grup').replace('Raster', 'Resim') : 'öge';
   $('sel-title').textContent = editor.refEditing ? 'Referans resim' : n === 0 ? 'Çalışma alanı' : n === 1 ? kind : `${n} öge seçili`;
   $('sel-block').classList.toggle('empty', n === 0 && !editor.refEditing);
   $('fill-scope').textContent = n ? 'seçim' : 'yeni şekiller';
@@ -701,6 +859,8 @@ function syncPanel() {
   opacity.disabled = !n;
 
   syncTextPanel();
+  syncShapePanel();
+  syncStrokeStyle();
   syncEffects();
   bgOn.checked = editor.background.enabled;
   bgFill.set(editor.background.fill);
@@ -714,7 +874,7 @@ function syncPanel() {
 
 // ---------------------------------------------------------------- bağlama duyarlı panel
 
-const SHAPE_TOOLS: ToolName[] = ['rect', 'ellipse', 'polygon', 'star', 'line', 'pen', 'text'];
+const SHAPE_TOOLS: ToolName[] = ['rect', 'ellipse', 'polygon', 'star', 'preset', 'line', 'pen', 'text'];
 let panelSec = 'renk';
 
 /** Panel yalnızca o an işe yarayan bölümleri gösterir: seçim yokken çalışma alanı, seçim varken o şeklin ayarları. */
@@ -726,7 +886,7 @@ function syncContext() {
     sel: n > 0 || editor.refEditing,
     multi: n > 1,
     style: n > 0 || drawing,
-    shapetool: ['rect', 'polygon', 'star'].includes(editor.tool),
+    shapetool: (n === 0 && ['rect', 'ellipse', 'polygon', 'star', 'preset'].includes(editor.tool)) || (n > 0 && editor.selection.some(isLive)),
   };
   // Seçili şeklin ayarları her ekranda (dik ve yatay) dört sekmeye bölünür.
   const tabs = n > 0;

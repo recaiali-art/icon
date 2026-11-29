@@ -1,6 +1,11 @@
 # Değişiklikler
 
 ## 2026-11-29
+- Canlı şekiller: kare, daire, çokgen ve yıldızın ayarları çizdikten sonra da değişiyor (Boyut sekmesi → Şekil). Boyutlandırınca köşe yuvarlaklığı bozulmuyor.
+- Kare: köşeler tek tek yuvarlatılabiliyor. Çokgen: köşe yuvarlatma. Yıldız: sivrilik ve yuvarlak uçlar. Daire: yay, dilim ve halka.
+- Yeni "Şekil" aracı (H): kalp, ok, konuşma balonu, damla, hilal, artı, çarpı, spiral.
+- Kontur: düz, kesik ya da noktalı stil; yuvarlak, düz ya da kare uç; köşe birleşimi; çizgilere ok başı (sonda ya da iki uçta); "Çizgiyi şekle çevir".
+- Dairesel çoğalt (Düzen sekmesi): seçimi tuvalin ya da şeklin ortası etrafında istediğin sayıda kopyalar.
 - Yazı tipi paketi: 31 yazı tipi, 6 tür (Sade, Başlık, Yuvarlak, El yazısı, Tırnaklı, Teknik ve retro). Yeni seçicide her yazı tipi senin yazdığın metinle görünür. Hepsi internetsiz çalışır.
 - Düzeltme: ş, Ş, ğ, Ğ ve İ harfleri artık metin aracında çiziliyor (önceden boş çıkıyordu).
 - Düzeltme: bazı yazı tiplerinde metnin bir kısmı kaybolabiliyordu.
