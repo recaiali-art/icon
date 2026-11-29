@@ -12,14 +12,10 @@ export interface IconImages {
 }
 
 export async function loadSvg(svg: string): Promise<HTMLImageElement> {
-  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  // data: adresi her ortamda çalışır; masaüstü programının app:// adresinde blob: güvenilir değil.
   const img = new Image();
-  img.src = url;
-  try {
-    await img.decode();
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  await img.decode();
   return img;
 }
 

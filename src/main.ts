@@ -905,7 +905,6 @@ let vecSource: { img: Img; blob: Blob; name: string } | null = null;
 let vecResult: TraceResult | null = null;
 let vecRun = 0;
 let vecTimer = 0;
-let vecOutUrl = '';
 
 function syncVecControls() {
   $('vec-mode').querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.classList.toggle('on', b.dataset.v === vecOpts.mode));
@@ -941,9 +940,7 @@ async function runVector() {
     const r = await trace(vecSource.img, vecOpts);
     if (run !== vecRun) return;
     vecResult = r;
-    if (vecOutUrl) URL.revokeObjectURL(vecOutUrl);
-    vecOutUrl = URL.createObjectURL(new Blob([r.svg], { type: 'image/svg+xml' }));
-    vecOut.src = vecOutUrl;
+    vecOut.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(r.svg);
     const secs = ((performance.now() - started) / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
     $('vec-status').textContent = r.shapes
       ? `${r.shapes} şekil (renk başına bir şekil), ${r.parts} parça · ${secs} sn`
@@ -1074,18 +1071,32 @@ function libThumb(it: LibItem) {
   const key = `${it.id}:${color}`;
   let url = libThumbs.get(key);
   if (!url) {
-    if (libThumbs.size > 1500) { libThumbs.forEach((u) => URL.revokeObjectURL(u)); libThumbs.clear(); }
-    url = URL.createObjectURL(new Blob([color ? recolor(it.data, color) : it.data], { type: 'image/svg+xml' }));
+    // data: adresi her yerde çalışır (masaüstü programı dahil); blob: adresleri app:// içinde güvenilir değil.
+    if (libThumbs.size > 3000) libThumbs.clear();
+    url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(color ? recolor(it.data, color) : it.data);
     libThumbs.set(key, url);
   }
   return url;
+}
+
+/** Okunan setler bellekte tutulur; her aramada ve set değişiminde binlerce ikon yeniden okunmasın. */
+const libCache = new Map<string, LibItem[]>();
+const libChanged = () => libCache.clear();
+async function cachedItems(setId: string | null) {
+  const key = setId ?? '*';
+  let items = libCache.get(key);
+  if (!items) {
+    items = await listItems(setId);
+    libCache.set(key, items);
+  }
+  return items;
 }
 
 let libRender = 0;
 async function renderLib() {
   const run = ++libRender;
   try {
-    const [sets, items] = await Promise.all([listSets(), listItems(libSet)]);
+    const [sets, items] = await Promise.all([listSets(), cachedItems(libSet)]);
     if (run !== libRender) return;
     libSets = sets;
     if (libSet && !sets.some((x) => x.id === libSet)) { libSet = null; return renderLib(); }
@@ -1132,7 +1143,10 @@ $('lib-sets').addEventListener('click', async (e) => {
   if (v === undefined) return;
   if (v === '+') {
     try {
-      const set = await createSet(`Set ${libSets.length + 1}`);
+      const taken = new Set(libSets.map((x) => x.name));
+      let n = 1;
+      while (taken.has(`Yeni set ${n}`)) n++;
+      const set = await createSet(`Yeni set ${n}`);
       libSet = set.id;
       libEditing = true; // adını hemen değiştirebilsin
       await renderLib();
@@ -1160,7 +1174,8 @@ $<HTMLInputElement>('lib-upload').addEventListener('change', async (e) => {
       target = existing ? existing.id : (await createSet(zip ?? 'Yüklenenler')).id;
     }
     toast('Yükleniyor…');
-    const r = await addFiles(target ?? '', files);
+    const r = await addFiles(target ?? '', files, (done, total) => toast(`Yükleniyor… ${done} / ${total}`));
+    libChanged();
     if (!libSet) libSet = r.newSets.length === 1 && files.length === 1 ? r.newSets[0].id : target;
     await renderLib();
     toast(r.added ? `${r.added} ikon eklendi.${r.skipped.length ? ` ${r.skipped.length} dosya atlandı (desteklenmeyen tür ya da çok büyük).` : ''}` : 'Eklenebilecek ikon bulunamadı. SVG, PNG, JPG, ZIP ya da .iconset seç.');
@@ -1230,6 +1245,7 @@ $('lib-move-go').addEventListener('click', async () => {
   const to = $<HTMLSelectElement>('lib-move').value;
   if (!to || !libSelected.size) { toast(libSelected.size ? 'Önce taşınacak seti seç.' : 'Önce ikonlara dokunarak seç.'); return; }
   await moveItems([...libSelected], to);
+  libChanged();
   const n = libSelected.size;
   libSelected.clear();
   await renderLib();
@@ -1248,6 +1264,7 @@ $('lib-del-sel').addEventListener('click', async () => {
   if (!confirmTwice('items', `${libSelected.size} ikon silinsin mi? Silmek için tekrar dokun.`)) return;
   const n = libSelected.size;
   await deleteItems([...libSelected]);
+  libChanged();
   libSelected.clear();
   await renderLib();
   toast(`${n} ikon silindi.`);
@@ -1257,6 +1274,7 @@ $('lib-del-set').addEventListener('click', async () => {
   if (!set) return;
   if (!confirmTwice(`set:${set.id}`, `“${set.name}” seti ve içindeki tüm ikonlar silinsin mi? Silmek için tekrar dokun.`)) return;
   await deleteSet(set.id);
+  libChanged();
   libSet = null;
   libEditing = false;
   await renderLib();
@@ -1613,11 +1631,9 @@ async function runAi() {
     aiResult = sanitizeSvg(svg);
     // Shown through <img> so nothing in the SVG can run, even after sanitising.
     const holder = $('ai-preview');
-    const old = holder.querySelector('img');
-    if (old) URL.revokeObjectURL(old.src);
     const img = new Image();
     img.alt = '';
-    img.src = URL.createObjectURL(new Blob([aiResult], { type: 'image/svg+xml' }));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(aiResult);
     holder.replaceChildren(img);
     $('ai-result').hidden = false;
     $('ai-add').hidden = aiMode === 'edit';

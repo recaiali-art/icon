@@ -235,9 +235,18 @@ async function importSetFile(text: string, fallback: string): Promise<{ set: Ico
  * Dosyaları kitaplığa ekler: SVG, PNG/JPG/WebP/GIF, içinde bunlar olan ZIP'ler
  * ve .iconset dosyaları (kendi setlerini oluşturur).
  */
-export async function addFiles(setId: string, files: File[]): Promise<AddResult> {
+export async function addFiles(setId: string, files: File[], onProgress?: (done: number, total: number) => void): Promise<AddResult> {
   const result: AddResult = { added: 0, skipped: [], newSets: [] };
   const items: LibItem[] = [];
+  let total = files.length;
+  let done = 0;
+  // Her 40 dosyada bir arayüze nefes aldır: büyük ZIP'lerde program donmasın.
+  const tick = async () => {
+    if (++done % 40 === 0) {
+      onProgress?.(done, total);
+      await new Promise((r) => setTimeout(r, 0));
+    }
+  };
   for (const file of files) {
     try {
       if (/\.iconset$/i.test(file.name)) {
@@ -247,7 +256,9 @@ export async function addFiles(setId: string, files: File[]): Promise<AddResult>
       } else if (/\.zip$/i.test(file.name)) {
         const zip = await JSZip.loadAsync(file);
         const entries = Object.values(zip.files).filter((f) => !f.dir && !/(^|\/)(__MACOSX|\.)/.test(f.name));
+        total += entries.length - 1;
         for (const entry of entries) {
+          await tick();
           try {
             const item = await makeItem(setId, entry.name, await entry.async('blob'));
             if (item) items.push(item);
@@ -257,6 +268,7 @@ export async function addFiles(setId: string, files: File[]): Promise<AddResult>
           }
         }
       } else {
+        await tick();
         const item = await makeItem(setId, file.name, file);
         if (item) items.push(item);
         else result.skipped.push(file.name);
