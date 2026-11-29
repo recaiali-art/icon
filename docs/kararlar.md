@@ -4,6 +4,9 @@ En yeni en üstte.
 
 ## 2026-11-29
 
+**K24 · Yerleşik yazı tipi paketi: 31 yazı tipi, 6 tür.**
+Hepsi Google Fonts / OFL, Türkçe harflerin tümü testle denetleniyor. Her ağırlık için latin + latin-ext woff dosyası gömülür (opentype.js woff2 açamaz); toplam ~2,4 MB, precache ile çevrimdışı. Fredoka Türkçe harf içermediği için listeden çıktı (eski projeler için yüklenebilir), yerine Baloo 2. Yüklenen yazı tipleri IndexedDB'de (`icon-fonts`) saklanır. Metin dışa aktarmada zaten şekil olarak çıkar.
+
 **K23 · Logo, Ali'nin yüklediği kirpi-icon-icons.zip ile yenilendi.**
 Koyu petrol mavisi geçişli zemin, büyük sarı daire, siyah kirpi. Dosyalar: public/ (favicon, PWA ikonları), build/icon.png, electron/icon.png.
 

@@ -1,6 +1,10 @@
 # Değişiklikler
 
 ## 2026-11-29
+- Yazı tipi paketi: 31 yazı tipi, 6 tür (Sade, Başlık, Yuvarlak, El yazısı, Tırnaklı, Teknik ve retro). Yeni seçicide her yazı tipi senin yazdığın metinle görünür. Hepsi internetsiz çalışır.
+- Düzeltme: ş, Ş, ğ, Ğ ve İ harfleri artık metin aracında çiziliyor (önceden boş çıkıyordu).
+- Düzeltme: bazı yazı tiplerinde metnin bir kısmı kaybolabiliyordu.
+- Yüklediğin yazı tipleri bu cihazda saklanıyor; sayfa yenilenince kaybolmuyor. Seçicideki "Yüklediklerim" türünden kaldırılabilir.
 - Yeni logo: koyu petrol mavisi zemin üstünde daha büyük sarı daire ve kirpi. Sekme simgesi, tablet ana ekranı, iPhone ve masaüstü programı güncellendi.
 - Yatay tablette de seçili şeklin ayarları Renk, Boyut, Efekt ve Düzen sekmelerinde; sekmeler simgeli ve büyük.
 - Boyut ve Düzen düğmeleri yenilendi: simgeli, yazılı, aynı boyutta kutucuklar; sayı kutularında ▲▼ düğmeleri, oranı koruyan zincir düğmesi, ayrı kırmızı "Şekli sil".

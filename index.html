@@ -201,7 +201,11 @@
 
         <section class="block" id="text-block" data-show="style" data-sec="renk" hidden>
           <h2>Metin <small id="text-scope">yeni metin</small></h2>
-          <select id="t-font" class="select" aria-label="Yazı tipi"></select>
+          <button type="button" id="t-font" class="select font-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Yazı tipi"><span id="t-font-name">Inter</span><i aria-hidden="true">▾</i></button>
+          <div id="font-picker" class="font-picker" hidden>
+            <div class="font-cats" id="font-cats" role="group" aria-label="Yazı tipi türü"></div>
+            <div class="font-list" id="font-list" role="listbox" aria-label="Yazı tipleri"></div>
+          </div>
           <div class="grid2">
             <select id="t-weight" class="select" aria-label="Kalınlık"></select>
             <label class="num"><span>Boyut</span><input id="t-size" type="number" min="8" step="8" /></label>
