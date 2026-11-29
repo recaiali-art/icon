@@ -1081,3 +1081,6 @@ kbd {
 .pal-gen { display: grid; gap: 10px; }
 .pal-gen[open] > *:not(summary) { margin-top: 8px; }
 span.sw { display: inline-block; }
+
+/* İCON logosu üst çubukta */
+.brand .brand-logo { width: 26px; height: 26px; border-radius: 7px; display: block; }

@@ -15,7 +15,7 @@ self.addEventListener('install', (event) => {
       } catch {
         /* geliştirme sunucusunda yoktur */
       }
-      const own = ['./', 'index.html', 'manifest.webmanifest', 'favicon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
+      const own = ['./', 'index.html', 'manifest.webmanifest', 'favicon.svg', 'favicon.ico', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
       await cache.addAll([...own, ...files]);
       await self.skipWaiting();
     })(),
