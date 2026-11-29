@@ -12,6 +12,7 @@
 
 ## Biten işler
 
+- 2026-11-29 · Yatayda sekmeli panel, yeni düğmeler, şeridin altında Projeler/Kitaplık/Yardım/Ayarlar, dokunmatik katmanlar
 - 2026-11-29 · Kirpi sembolü, Ekle menüsü, araç adları, bağlama duyarlı panel, şekil üstü araç çubuğu, dar ekranda Dışa aktar düzeltmesi
 - 2026-11-29 · Tablette çekilebilir panel ve Ayarlar denendi, çalışıyor
 

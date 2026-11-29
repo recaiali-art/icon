@@ -4,6 +4,15 @@ En yeni en üstte.
 
 ## 2026-11-29
 
+**K22 · Katmanlar dokunmatiğe göre yeniden yapıldı.**
+Göz ve kilit her zaman görünür; sola kaydırınca Çoğalt ve Sil; sıralama soldaki tutamaçtan sürükleyerek (eski sürükle-bırak tablette çalışmıyordu); uzun basış seçime ekler. Hesaplar `src/layerlist.ts`'de.
+
+**K21 · Sol şeridin altında Projeler, Kitaplık, Yardım ve Ayarlar.**
+Kitaplık mevcut Kitaplığım'ı açar (yaptığın çalışmalar Projeler'de). Yardım ve Ayarlar üst çubuktan kalktı, ☰ menüsünde de duruyor.
+
+**K20 · Seçili şeklin ayarları her ekranda sekmeli; işlemler simgeli kutucuklar.**
+Yatayda da Renk, Boyut, Efekt, Düzen sekmeleri; panel geniş ekranda 360 px. Gerekçe: yatayda panel alt alta çok uzuyordu. Taslak: tuvalde 5–7. çizimler.
+
 **K19 · Uygulamanın kendi renk seçicisi.**
 Tüm renk kutuları (dolgu, kontur, arka plan, efektler, paletler, vektöre çevirme) telefonun/tarayıcının kendi renk penceresi yerine İCON'un seçicisini açar (`src/colorpicker.ts`). Saydamlık seçicide değil, paneldeki Saydamlık bölümünde kalır. Damlalık yalnızca destekleyen fareli cihazlarda görünür. Gerekçe: Android'in 8 renkli penceresi çok ilkeldi.
 
