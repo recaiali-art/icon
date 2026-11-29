@@ -9,6 +9,8 @@ import { drawAdaptive, drawFull, loadImages, type IconImages } from './render';
 import { deviceHtml, type DeviceView, type PreviewImages } from './devices';
 import { hydrateIcons, icon } from './icons';
 import { trLabel } from './tr-names';
+import { BLANK, createProject, currentProject, deleteProject, duplicateProject, freeName, listProjects, parseProjectFile, projectFile, projectMeta, readProject, renameProject, saveProject, setCurrentProject } from './projects';
+import { activePalette, addColor, createPalette, deletePalette, listPalettes, MAX_COLORS, onPalettesChange, removeColor, renamePalette, setActivePalette } from './palettes';
 import { addCustomFont, allFonts, fontInfo, loadFont, nearestWeight, WEIGHT_NAMES, type TextSpec } from './text';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -75,7 +77,8 @@ function fillControl(root: HTMLElement, onInput: (f: Fill, final: boolean) => vo
     </div>
     <div class="row c1"><span class="color"><input type="color"><input class="hex" spellcheck="false" maxlength="7"></span></div>
     <div class="row c2"><span class="color"><input type="color"><input class="hex" spellcheck="false" maxlength="7"></span>
-      <label class="num small" title="Geçiş açısı"><span>∠</span><input class="angle" type="number" step="15"></label></div>`;
+      <label class="num small" title="Geçiş açısı"><span>∠</span><input class="angle" type="number" step="15"></label></div>
+    <div class="pal-strip"></div>`;
   let f: Fill = { type: 'solid', color: '#ffffff', color2: '#000000', angle: 90 };
   const [c1, c2] = [root.querySelector<HTMLElement>('.c1')!, root.querySelector<HTMLElement>('.c2')!];
   const angle = root.querySelector<HTMLInputElement>('.angle')!;
@@ -106,6 +109,35 @@ function fillControl(root: HTMLElement, onInput: (f: Fill, final: boolean) => vo
     });
   }
   angle.addEventListener('change', () => { f.angle = Number(angle.value) || 0; emit(true); });
+
+  // Kayıtlı palet: dokun = renk, Shift+dokun = geçişin 2. rengi, + = o anki rengi ekle.
+  const strip = root.querySelector<HTMLElement>('.pal-strip')!;
+  const drawStrip = () => {
+    const p = activePalette();
+    strip.innerHTML =
+      `<button type="button" class="pal-name" title="Paletleri düzenle">${esc(p.name)}</button>` +
+      p.colors.map((c) => `<button type="button" class="sw" data-c="${c}" style="--c:${c}" title="${c} (Shift: geçişin 2. rengi)"></button>`).join('') +
+      (p.colors.length < MAX_COLORS ? '<button type="button" class="sw add" title="O anki rengi palete ekle">+</button>' : '');
+  };
+  strip.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+    if (!b) return;
+    if (b.classList.contains('pal-name')) { openPalettes(); return; }
+    if (b.classList.contains('add')) {
+      if (!addColor(activePalette().id, f.type === 'none' ? '#ffffff' : f.color)) toast('Bu renk palette zaten var.');
+      return;
+    }
+    const c = b.dataset.c;
+    if (!c) return;
+    if (e.shiftKey && f.type === 'linear') f.color2 = c;
+    else {
+      if (f.type === 'none') f.type = 'solid';
+      f.color = c;
+    }
+    emit(true);
+  });
+  onPalettesChange(drawStrip);
+  drawStrip();
 
   return { set(next: Fill) { f = { ...next }; render(); } };
 }
@@ -542,7 +574,7 @@ document.querySelector('.panel')!.addEventListener('click', (e) => {
 
 $('undo').addEventListener('click', () => editor.undo());
 $('redo').addEventListener('click', () => editor.redo());
-$('new').addEventListener('click', () => openTemplates(false));
+$('new').addEventListener('click', () => newProject());
 $('zoom-in').addEventListener('click', () => editor.zoomBy(1.25));
 $('zoom-out').addEventListener('click', () => editor.zoomBy(0.8));
 $('zoom-fit').addEventListener('click', () => editor.fit());
@@ -591,31 +623,91 @@ $('export').addEventListener('click', () => {
     : 'Arka plan kapalı. iOS ve mağaza ikonları saydam olamaz, bu yüzden çizimin arkasına düz bir renk konur.';
   dialog.showModal();
 });
-$('x-go').addEventListener('click', async (e) => {
-  e.preventDefault();
+// Dışa aktarma seçenekleri bu cihazda hatırlanır.
+const X_OPTS = ['x-ios', 'x-android', 'x-web', 'x-capacitor', 'x-ios-variants', 'x-android-splash', 'x-feature'];
+try {
+  const saved = JSON.parse(localStorage.getItem('icon:export') ?? 'null') as Record<string, boolean> | null;
+  if (saved) for (const id of X_OPTS) if (typeof saved[id] === 'boolean') $<HTMLInputElement>(id).checked = saved[id];
+} catch { /* yok say */ }
+dialog.addEventListener('change', () => {
+  try {
+    localStorage.setItem('icon:export', JSON.stringify(Object.fromEntries(X_OPTS.map((id) => [id, $<HTMLInputElement>(id).checked]))));
+  } catch { /* yok say */ }
+});
+
+/** Açılış ekranı ve tanıtım görseli için marka rengi: arka planın (ilk) rengi. */
+function brandColor() {
+  const f = editor.background.fill;
+  return editor.background.enabled && f.type !== 'none' ? f.color : '#ffffff';
+}
+
+async function makeZip() {
   const opts = {
     name: appName(),
     ios: $<HTMLInputElement>('x-ios').checked,
     android: $<HTMLInputElement>('x-android').checked,
     web: $<HTMLInputElement>('x-web').checked,
+    capacitor: $<HTMLInputElement>('x-capacitor').checked,
     opaqueColor: '#ffffff',
     iosVariants: $<HTMLInputElement>('x-ios-variants').checked,
+    androidSplash: $<HTMLInputElement>('x-android-splash').checked,
+    featureGraphic: $<HTMLInputElement>('x-feature').checked,
+    brandColor: brandColor(),
     extraSizes: parseSizes($<HTMLInputElement>('x-sizes').value),
   };
-  if (!opts.ios && !opts.android && !opts.web) { toast('En az bir platform seç.'); return; }
-  const btn = e.currentTarget as HTMLButtonElement;
+  if (!opts.ios && !opts.android && !opts.web && !opts.capacitor) throw new Error('En az bir platform seç.');
+  return new File([await buildZip(svgs(), opts)], `${slug(opts.name)}-icons.zip`, { type: 'application/zip' });
+}
+
+async function runExport(btn: HTMLButtonElement, deliver: (file: File) => Promise<void>, done: string) {
+  const label = btn.textContent;
   btn.disabled = true;
   btn.textContent = 'Hazırlanıyor…';
   try {
-    download(await buildZip(svgs(), opts), `${slug(opts.name)}-icons.zip`);
+    await deliver(await makeZip());
     dialog.close();
-    toast('İkon seti indirildi.');
+    toast(done);
   } catch (err) {
+    if ((err as Error).name === 'AbortError') return; // paylaşım penceresi kapatıldı
     console.error(err);
-    toast('Dışa aktarma başarısız. Ayrıntılar için konsola bak.');
+    toast((err as Error).message === 'En az bir platform seç.' ? 'En az bir platform seç.' : 'Dışa aktarma başarısız. Ayrıntılar için konsola bak.');
   } finally {
     btn.disabled = false;
-    btn.textContent = 'ZIP indir';
+    btn.textContent = label;
+  }
+}
+
+$('x-go').addEventListener('click', (e) => {
+  e.preventDefault();
+  runExport(e.currentTarget as HTMLButtonElement, async (file) => download(file, file.name), 'İkon seti indirildi.');
+});
+
+// ---------------------------------------------------------------- paylaş (tablet ve telefon)
+
+/** Bu cihaz dosya paylaşabiliyor mu (Android'de Drive, WhatsApp, Dosyalar…)? */
+const canShareFiles = (() => {
+  try {
+    return !!navigator.canShare?.({ files: [new File(['x'], 'x.png', { type: 'image/png' })] });
+  } catch {
+    return false;
+  }
+})();
+
+async function shareFile(file: File) {
+  await navigator.share({ files: [file], title: file.name });
+}
+
+$('x-share').hidden = !canShareFiles;
+$('share-png').hidden = !canShareFiles;
+$('x-share').addEventListener('click', (e) => runExport(e.currentTarget as HTMLButtonElement, shareFile, 'İkon seti paylaşıldı.'));
+$('share-png').addEventListener('click', async () => {
+  closeMenus();
+  try {
+    const imgs = await loadImages(svgs());
+    const blob = await new Promise<Blob>((res, rej) => drawFull(imgs, 1024).toBlob((b) => (b ? res(b) : rej(new Error('PNG'))), 'image/png'));
+    await shareFile(new File([blob], `${slug(appName())}-icon-1024.png`, { type: 'image/png' }));
+  } catch (err) {
+    if ((err as Error).name !== 'AbortError') toast('Paylaşılamadı.');
   }
 });
 
@@ -848,7 +940,9 @@ function layerKind(item: paper.Item) {
 }
 
 const KIND_ICON: Record<string, string> = { text: 'text', group: 'node', line: 'line', shape: 'polygon' };
-const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+function esc(t: string) {
+  return t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+}
 
 function syncLayers() {
   const items = editor.layers();
@@ -1366,10 +1460,256 @@ $('ref-btn').addEventListener('click', (e) => {
   $('ref-btn').setAttribute('aria-expanded', String(!menu.hidden));
 });
 
+// ---------------------------------------------------------------- projelerim
+
+const projectsDialog = $<HTMLDialogElement>('projects-dialog');
+const projectsList = $('projects-list');
+let projectId = '';
+let saveTimer = 0;
+
+const thumb = () => {
+  try {
+    return $<HTMLCanvasElement>('mini-ios').toDataURL('image/png');
+  } catch {
+    return undefined;
+  }
+};
+
+/** O anki projeyi hemen kaydeder (proje değiştirmeden önce de çağrılır). */
+function flushProject() {
+  clearTimeout(saveTimer);
+  if (!projectId) return;
+  try {
+    saveProject(projectId, editor.snapshot(), thumb());
+  } catch {
+    toast('Proje kaydedilemedi: bu cihazın depolaması dolu. Eski projeleri silmeyi ya da .icon olarak yedeklemeyi dene.');
+  }
+}
+function scheduleProjectSave() {
+  clearTimeout(saveTimer);
+  // Küçük resim, önizleme çizildikten sonra alınsın.
+  saveTimer = window.setTimeout(flushProject, 900);
+}
+
+/** Uygulama adı alanları proje adını izler. */
+function showProjectName() {
+  const name = projectMeta(projectId)?.name ?? 'İkonum';
+  $('project-name').textContent = name;
+  $<HTMLInputElement>('x-name').value = name;
+  $<HTMLInputElement>('device-name').value = name;
+}
+
+function openProject(id: string) {
+  const snap = readProject(id);
+  if (!snap) { toast('Bu proje açılamadı.'); return; }
+  flushProject();
+  try {
+    if (editing) cancelText();
+    editor.openSnapshot(snap);
+  } catch (err) {
+    showError(err);
+    return;
+  }
+  projectId = id;
+  setCurrentProject(id);
+  showProjectName();
+}
+
+function addProject(name: string, snap: string): boolean {
+  flushProject();
+  try {
+    const meta = createProject(name, snap);
+    if (editing) cancelText();
+    editor.openSnapshot(snap);
+    projectId = meta.id;
+    setCurrentProject(meta.id);
+    showProjectName();
+    return true;
+  } catch {
+    toast('Yeni proje için yer yok: bu cihazın depolaması dolu. Eski projeleri silmeyi dene.');
+    return false;
+  }
+}
+
+function newProject() {
+  projectsDialog.close();
+  if (addProject(freeName(), BLANK)) openTemplates(false);
+}
+
+function renderProjects() {
+  const list = listProjects();
+  const date = (ms: number) => new Date(ms).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  projectsList.innerHTML = list
+    .map(
+      (p) => `<li class="${p.id === projectId ? 'on' : ''}" data-id="${p.id}">
+        <button type="button" class="p-open" data-act="open" title="Aç">${p.thumb ? `<img src="${p.thumb}" alt="">` : '<span class="p-empty"></span>'}</button>
+        <div class="p-info">
+          <input class="p-name" value="${esc(p.name)}" maxlength="60" aria-label="Proje adı" spellcheck="false">
+          <small>${p.id === projectId ? 'Açık · ' : ''}${date(p.updated)}</small>
+        </div>
+        <div class="p-acts">
+          <button type="button" class="icon-btn mini" data-act="save" title=".icon olarak kaydet">${icon('download')}</button>
+          <button type="button" class="icon-btn mini" data-act="dup" title="Çoğalt">${icon('copy')}</button>
+          <button type="button" class="icon-btn mini danger" data-act="del" title="Sil">${icon('trash')}</button>
+        </div>
+      </li>`,
+    )
+    .join('');
+}
+
+function openProjects() {
+  flushProject();
+  renderProjects();
+  projectsDialog.showModal();
+}
+$('project-chip').addEventListener('click', openProjects);
+
+let pendingDelete = '';
+projectsList.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-act]');
+  const li = (e.target as HTMLElement).closest<HTMLElement>('li[data-id]');
+  if (!b || !li) return;
+  const id = li.dataset.id!;
+  const meta = projectMeta(id);
+  if (!meta) return;
+  switch (b.dataset.act) {
+    case 'open':
+      if (id !== projectId) openProject(id);
+      projectsDialog.close();
+      break;
+    case 'save': {
+      if (id === projectId) flushProject();
+      const snap = readProject(id);
+      if (snap) download(projectFile(meta.name, snap), `${slug(meta.name)}.icon`);
+      break;
+    }
+    case 'dup':
+      if (id === projectId) flushProject();
+      if (!duplicateProject(id)) toast('Çoğaltılamadı.');
+      renderProjects();
+      break;
+    case 'del':
+      // İkinci dokunuşta siler: yanlışlıkla silmeye karşı.
+      if (pendingDelete !== id) {
+        pendingDelete = id;
+        toast(`“${meta.name}” silinsin mi? Silmek için çöp kutusuna tekrar dokun.`);
+        setTimeout(() => { if (pendingDelete === id) pendingDelete = ''; }, 4000);
+        return;
+      }
+      pendingDelete = '';
+      deleteProject(id);
+      if (id === projectId) {
+        projectId = '';
+        const next = listProjects()[0];
+        if (next) openProject(next.id);
+        else addProject(freeName(), BLANK);
+      }
+      renderProjects();
+      toast(`“${meta.name}” silindi.`);
+      break;
+  }
+});
+projectsList.addEventListener('change', (e) => {
+  const input = (e.target as HTMLElement).closest<HTMLInputElement>('.p-name');
+  const id = input?.closest<HTMLElement>('li[data-id]')?.dataset.id;
+  if (!input || !id) return;
+  renameProject(id, input.value);
+  if (id === projectId) showProjectName();
+  renderProjects();
+});
+projectsList.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && (e.target as HTMLElement).matches('.p-name')) { e.preventDefault(); (e.target as HTMLInputElement).blur(); }
+});
+$('p-new').addEventListener('click', newProject);
+$<HTMLInputElement>('p-open-file').addEventListener('change', async (e) => {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  try {
+    const { name, snap } = parseProjectFile(await file.text(), file.name.replace(/\.(icon|json)$/i, ''));
+    if (addProject(freeName(name), snap)) {
+      projectsDialog.close();
+      toast(`“${name}” açıldı.`);
+    }
+  } catch (err) {
+    toast((err as Error).message);
+  }
+});
+// Uygulama adı değişince proje adı da değişsin.
+for (const id of ['x-name', 'device-name']) {
+  $<HTMLInputElement>(id).addEventListener('change', (e) => {
+    const v = (e.target as HTMLInputElement).value.trim();
+    if (v && projectId) { renameProject(projectId, v); showProjectName(); }
+  });
+}
+
+// İlk açılış: projeler yoksa o anki çalışma "İkonum" olur; varsa son açık proje.
+(() => {
+  const list = listProjects();
+  const cur = currentProject();
+  try {
+    if (cur && list.some((p) => p.id === cur)) projectId = cur;
+    else if (list.length) {
+      projectId = list[0].id;
+      const snap = readProject(projectId);
+      if (snap) editor.openSnapshot(snap);
+    } else projectId = createProject(freeName(), editor.snapshot()).id;
+    setCurrentProject(projectId);
+  } catch {
+    projectId = '';
+  }
+  showProjectName();
+})();
+
+// ---------------------------------------------------------------- paletler
+
+const paletteDialog = $<HTMLDialogElement>('palette-dialog');
+const palSelect = $<HTMLSelectElement>('pal-select');
+const palName = $<HTMLInputElement>('pal-name');
+const palPick = $<HTMLInputElement>('pal-pick');
+const palHex = $<HTMLInputElement>('pal-hex');
+
+function renderPaletteDialog() {
+  const p = activePalette();
+  palSelect.innerHTML = listPalettes().map((x) => `<option value="${x.id}"${x.id === p.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('');
+  palName.value = p.name;
+  $('pal-colors').innerHTML = p.colors.length
+    ? p.colors.map((c) => `<button type="button" class="sw big" data-c="${c}" style="--c:${c}" title="${c} rengini sil"><span>×</span></button>`).join('')
+    : '<p class="muted small">Bu palette henüz renk yok.</p>';
+  $<HTMLButtonElement>('pal-delete').disabled = listPalettes().length <= 1;
+}
+function openPalettes() {
+  renderPaletteDialog();
+  paletteDialog.showModal();
+}
+onPalettesChange(() => { if (paletteDialog.open) renderPaletteDialog(); });
+palSelect.addEventListener('change', () => setActivePalette(palSelect.value));
+palName.addEventListener('change', () => renamePalette(activePalette().id, palName.value));
+$('pal-colors').addEventListener('click', (e) => {
+  const c = (e.target as HTMLElement).closest<HTMLElement>('[data-c]')?.dataset.c;
+  if (c) removeColor(activePalette().id, c);
+});
+palPick.addEventListener('input', () => { palHex.value = palPick.value; });
+palHex.addEventListener('change', () => {
+  const v = palHex.value.trim().replace(/^#?/, '#');
+  if (/^#[0-9a-f]{6}$/i.test(v)) palPick.value = v.toLowerCase();
+  palHex.value = palPick.value;
+});
+$('pal-add').addEventListener('click', () => {
+  if (!addColor(activePalette().id, palPick.value)) toast(activePalette().colors.length >= MAX_COLORS ? `Bir palette en fazla ${MAX_COLORS} renk olabilir.` : 'Bu renk palette zaten var.');
+});
+$('pal-new').addEventListener('click', () => {
+  createPalette(`Palet ${listPalettes().length + 1}`);
+  palName.focus();
+  palName.select();
+});
+$('pal-delete').addEventListener('click', () => deletePalette(activePalette().id));
+
 // ---------------------------------------------------------------- wiring
 
 const zoomLabel = $('zoom-fit');
-editor.onChange = () => { syncPanel(); schedulePreview(); };
+editor.onChange = () => { syncPanel(); schedulePreview(); scheduleProjectSave(); };
 editor.onLive = () => { syncPanel(); schedulePreview(); };
 editor.onSelect = () => { syncPanel(); syncReference(); };
 editor.onTool = () => { syncTool(); syncTextPanel(); };

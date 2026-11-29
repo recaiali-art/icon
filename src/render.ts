@@ -144,6 +144,68 @@ export function drawAdaptive(imgs: IconImages, size: number, mask: Mask = 'none'
   return c;
 }
 
+/**
+ * Android 13+ temalı ikon katmanı: ön plan, beyaz bir siluet olarak.
+ * Android bu katmanın yalnızca şeklini (saydamlığını) kullanıp temanın rengiyle boyar.
+ */
+export function drawMonochrome(imgs: IconImages, size: number) {
+  const c = drawAdaptiveFg(imgs, size);
+  const ctx = c.getContext('2d')!;
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, size, size);
+  return c;
+}
+
+/** Bir rengin açık mı koyu mu olduğu, üstüne yazılacak yazının rengini seçmek için. */
+export function isLight(hex: string) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return true;
+  const n = parseInt(m[1], 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 150;
+}
+
+/** Capacitor açılış ekranı: düz renk zemin ortasında ikon. */
+export function drawSplash(imgs: IconImages, size: number, color: string) {
+  const { c, ctx } = canvas(size);
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, size, size);
+  const icon = Math.round(size * 0.22);
+  ctx.drawImage(drawFull(imgs, icon, 'squircle'), (size - icon) / 2, (size - icon) / 2);
+  return c;
+}
+
+/** Play Store öne çıkan görseli (1024 × 500): arka plan, ikon ve uygulama adı. */
+export function drawFeatureGraphic(imgs: IconImages, name: string, color: string) {
+  const W = 1024;
+  const H = 500;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingQuality = 'high';
+  const bg = imgs.bgBleed ?? imgs.bg;
+  if (bg) ctx.drawImage(bg, 0, (H - W) / 2, W, W);
+  else {
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, W, H);
+  }
+  const icon = 280;
+  const x = 110;
+  ctx.drawImage(drawFull(imgs, icon, 'squircle', color), x, (H - icon) / 2);
+  ctx.fillStyle = isLight(color) ? '#111111' : '#ffffff';
+  ctx.textBaseline = 'middle';
+  let size = 72;
+  const text = name.trim() || 'Uygulamam';
+  const room = W - (x + icon + 60) - 60;
+  do {
+    ctx.font = `700 ${size}px Geist, system-ui, sans-serif`;
+  } while (ctx.measureText(text).width > room && (size -= 4) > 28);
+  ctx.fillText(text, x + icon + 60, H / 2, room);
+  return c;
+}
+
 export async function png(c: HTMLCanvasElement): Promise<Uint8Array> {
   const blob = await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('PNG encode failed'))), 'image/png'));
   return new Uint8Array(await blob.arrayBuffer());

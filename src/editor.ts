@@ -431,6 +431,25 @@ export class Editor {
     this.onChange();
   }
 
+  /** Belgenin şu anki hâli; projeler bu metni saklar. */
+  snapshot(): string {
+    return this.serialize();
+  }
+
+  /** Başka bir projeyi açar: belge değişir, geri alma geçmişi o projeyle yeniden başlar. */
+  openSnapshot(snap: string) {
+    this.editReference(false);
+    this.finishPen();
+    this.onBeforeHistory();
+    this.hideForEditing(null);
+    this.load(snap);
+    this.history = [snap];
+    this.hIndex = 0;
+    this.persist(snap);
+    this.drawUI();
+    this.onChange();
+  }
+
   get canUndo() { return this.hIndex > 0; }
   get canRedo() { return this.hIndex < this.history.length - 1; }
 
@@ -443,7 +462,7 @@ export class Editor {
     } catch {
       // Don't leave an older copy behind to be restored silently later.
       try { localStorage.removeItem(STORAGE_KEY); } catch { /* storage blocked */ }
-      if (!this.saveFailed) this.onNotice('Autosave failed: this icon is too large for browser storage. Export or download the SVG to keep it.');
+      if (!this.saveFailed) this.onNotice('Otomatik kayıt başarısız: bu ikon tarayıcı depolaması için çok büyük. Saklamak için SVG olarak indir ya da dışa aktar.');
       this.saveFailed = true;
     }
   }
@@ -1022,7 +1041,7 @@ export class Editor {
     if (isText(owner)) {
       this.convertToShape([owner]);
       this.select(this.selection);
-      this.onNotice('Text turned into a shape so you can edit its points.');
+      this.onNotice('Metin şekle çevrildi; artık noktalarını düzenleyebilirsin.');
       return;
     }
     if (hit.type === 'segment') {

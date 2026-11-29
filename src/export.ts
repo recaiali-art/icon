@@ -1,5 +1,5 @@
 import JSZip from 'jszip';
-import { drawAdaptive, drawAdaptiveBg, drawAdaptiveFg, drawForeground, drawFull, ico, loadImages, png, pngRGB, type IconSvgs } from './render';
+import { drawAdaptive, drawAdaptiveBg, drawAdaptiveFg, drawFeatureGraphic, drawForeground, drawFull, drawMonochrome, drawSplash, ico, loadImages, png, pngRGB, type IconSvgs } from './render';
 
 export interface ExportOptions {
   name: string;
@@ -12,6 +12,14 @@ export interface ExportOptions {
   iosVariants?: boolean;
   /** Extra square PNG sizes, written to png/. */
   extraSizes?: number[];
+  /** Capacitor projeleri için assets/ klasörü (@capacitor/assets ile kullanılır). */
+  capacitor?: boolean;
+  /** Android 12+ açılış ekranı ikonu. */
+  androidSplash?: boolean;
+  /** Play Store öne çıkan görseli, 1024 × 500. */
+  featureGraphic?: boolean;
+  /** Açılış ekranı ve tanıtım görselinin zemin rengi. */
+  brandColor?: string;
 }
 
 /** Parses "64, 128 256" into valid sizes (16 to 4096 px), without duplicates. */
@@ -76,6 +84,28 @@ function readme(o: ExportOptions) {
       '  ön plandaki büyük düz bir şekil, temalı görünümde düz bir blok olarak görünür.',
       '',
     );
+  if (o.android && o.androidSplash)
+    lines.push(
+      'Android açılış ekranı (Android 12+)',
+      '  android/res/drawable-*/splash_icon.png dosyalarını app/src/main/res içine kopyala.',
+      '  Temanda: <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>',
+      `  ve <item name="windowSplashScreenBackground">${o.brandColor ?? '#ffffff'}</item>`,
+      '',
+    );
+  if (o.android && o.featureGraphic)
+    lines.push(
+      'Play Store öne çıkan görseli',
+      '  android/play-store-feature-1024x500.png dosyasını Play Console > Mağaza girişi > Grafikler bölümüne yükle.',
+      '',
+    );
+  if (o.capacitor)
+    lines.push(
+      'Capacitor',
+      '  capacitor/assets klasörünü Capacitor projenin köküne "assets" adıyla kopyala, sonra:',
+      '    npx @capacitor/assets generate --android',
+      '  (iOS için --ios; ikisi için seçenek vermeden çalıştır). Tüm ikon ve açılış ekranı boyutları üretilir.',
+      '',
+    );
   if (o.web)
     lines.push(
       'Web',
@@ -118,12 +148,14 @@ export async function buildZip(svgs: IconSvgs, o: ExportOptions): Promise<Blob> 
       dir.file('ic_launcher_round.png', await png(drawFull(imgs, legacy, 'circle')));
       dir.file('ic_launcher_foreground.png', await png(drawAdaptiveFg(imgs, layer)));
       dir.file('ic_launcher_background.png', await png(drawAdaptiveBg(imgs, layer)));
-      dir.file('ic_launcher_monochrome.png', await png(drawAdaptiveFg(imgs, layer)));
+      dir.file('ic_launcher_monochrome.png', await png(drawMonochrome(imgs, layer)));
+      if (o.androidSplash) res.folder(`drawable-${dpi}`)!.file('splash_icon.png', await png(drawAdaptiveFg(imgs, Math.round(288 * scale))));
     }
     const anydpi = res.folder('mipmap-anydpi-v26')!;
     anydpi.file('ic_launcher.xml', ADAPTIVE_XML);
     anydpi.file('ic_launcher_round.xml', ADAPTIVE_XML);
     root.file('android/play-store-512.png', await png(drawFull(imgs, 512, 'none', opaque ?? '#000000')));
+    if (o.featureGraphic) root.file('android/play-store-feature-1024x500.png', await png(drawFeatureGraphic(imgs, o.name, o.brandColor ?? '#ffffff')));
   }
 
   if (o.web) {
@@ -164,6 +196,16 @@ export async function buildZip(svgs: IconSvgs, o: ExportOptions): Promise<Blob> 
   }
 
   for (const size of o.extraSizes ?? []) root.file(`png/icon-${size}.png`, await png(drawFull(imgs, size)));
+
+  if (o.capacitor) {
+    // npx @capacitor/assets generate ile tüm Android/iOS boyutları bu dosyalardan üretilir.
+    const cap = root.folder('capacitor/assets')!;
+    cap.file('icon-only.png', await pngRGB(drawFull(imgs, 1024, 'none', opaque ?? '#ffffff')));
+    cap.file('icon-foreground.png', await png(drawAdaptiveFg(imgs, 1024)));
+    cap.file('icon-background.png', await png(drawAdaptiveBg(imgs, 1024)));
+    cap.file('splash.png', await png(drawSplash(imgs, 2732, o.brandColor ?? '#ffffff')));
+    cap.file('splash-dark.png', await png(drawSplash(imgs, 2732, '#111111')));
+  }
 
   return zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
 }

@@ -22,11 +22,12 @@
         <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8 58 54H6z" fill="currentColor" /><path d="M32 8 41 54H23z" fill="#0d0d0d" opacity=".2" /></svg>
         <span class="brand-name">İCON</span>
       </a>
+      <button class="project-chip" id="project-chip" title="Projelerim: ikonlarını aç, yeniden adlandır, yedekle"><i data-icon="folder"></i><span id="project-name">İkonum</span></button>
       <div class="bar-group main">
         <button id="undo" class="icon-btn" title="Geri al (Ctrl+Z)" data-icon="undo"></button>
         <button id="redo" class="icon-btn" title="Yinele (Ctrl+Shift+Z)" data-icon="redo"></button>
         <span class="sep"></span>
-        <button id="new" class="btn ghost with-icon" title="Yeni ikon: bir şablondan baştan başla"><i data-icon="filePlus"></i><span class="lbl">Yeni ikon</span></button>
+        <button id="new" class="btn ghost with-icon" title="Yeni ikon: yeni bir proje aç ve bir şablondan başla"><i data-icon="filePlus"></i><span class="lbl">Yeni ikon</span></button>
         <button class="btn ghost with-icon ai-btn" id="ai-btn" title="Bir ikonu tarif et, yapay zekâ çizsin ya da mevcut ikonu değiştirsin"><i data-icon="ai"></i><span class="lbl">YZ</span></button>
         <button class="btn ghost with-icon" id="icons-btn" title="1.500 hazır ikondan birini seç ve özelleştir"><i data-icon="library"></i><span class="lbl">İkon ekle</span></button>
         <label class="btn ghost with-icon" title="Bir .svg dosyasındaki şekilleri düzenlenebilir olarak çalışma alanına ekle"><i data-icon="shapes"></i><span class="lbl">SVG içe aktar</span><input id="import" type="file" accept=".svg,image/svg+xml" hidden /></label>
@@ -56,13 +57,15 @@
             <button id="dl-svg" role="menuitem"><i data-icon="shapes"></i><span><b>SVG dosyası</b><small>Bu ikon, düzenlenebilir vektör dosyası olarak</small></span></button>
             <button id="dl-png" role="menuitem"><i data-icon="image"></i><span><b>PNG resim, 1024 px</b><small>Tek büyük resim, örneğin mağaza sayfası için</small></span></button>
             <button id="dl-set" role="menuitem"><i data-icon="grid"></i><span><b>Tam ikon seti…</b><small>iOS, Android ve web için tüm boyutlar tek ZIP’te</small></span></button>
+            <button id="share-png" role="menuitem" hidden><i data-icon="share"></i><span><b>PNG paylaş</b><small>Drive, WhatsApp, Dosyalar…</small></span></button>
           </div>
         </div>
       </div>
       <div class="menu-wrap more-wrap">
         <button class="icon-btn" data-menu="more-menu" aria-haspopup="menu" aria-expanded="false" title="Menü" aria-label="Menü" data-icon="menu"></button>
         <div class="menu" id="more-menu" role="menu" hidden>
-          <button role="menuitem" data-proxy="new"><i data-icon="filePlus"></i><span><b>Yeni ikon</b><small>Bir şablondan baştan başla</small></span></button>
+          <button role="menuitem" data-proxy="project-chip"><i data-icon="folder"></i><span><b>Projelerim</b><small>Kayıtlı ikonların, yedekleme</small></span></button>
+          <button role="menuitem" data-proxy="new"><i data-icon="filePlus"></i><span><b>Yeni ikon</b><small>Yeni proje, şablondan başla</small></span></button>
           <button role="menuitem" data-proxy="ai-btn"><i data-icon="ai"></i><span><b>YZ</b><small>İkonu tarif et, yapay zekâ çizsin</small></span></button>
           <button role="menuitem" data-proxy="icons-btn"><i data-icon="library"></i><span><b>İkon ekle</b><small>1.500 hazır ikondan seç</small></span></button>
           <button role="menuitem" data-proxy="import"><i data-icon="shapes"></i><span><b>SVG içe aktar</b><small>Bir .svg dosyasından şekil ekle</small></span></button>
@@ -243,15 +246,19 @@
         <label class="check big"><input id="x-ios" type="checkbox" checked /><span><b>iOS</b> Xcode için AppIcon.appiconset</span></label>
         <label class="check big"><input id="x-android" type="checkbox" checked /><span><b>Android</b> mipmap’ler, uyarlanabilir katmanlar, Play Store 512</span></label>
         <label class="check big"><input id="x-web" type="checkbox" checked /><span><b>Web</b> favicon.ico, PWA ikonları, manifest</span></label>
+        <label class="check big"><input id="x-capacitor" type="checkbox" /><span><b>Capacitor</b> @capacitor/assets için hazır assets/ klasörü (ikon + açılış ekranı)</span></label>
         <details class="more">
           <summary>Diğer seçenekler</summary>
           <label class="check big"><input id="x-ios-variants" type="checkbox" /><span><b>iOS 18 koyu ve renkli</b> koyu ve renklendirilmiş ana ekranlar için ek ikonlar</span></label>
+          <label class="check big"><input id="x-android-splash" type="checkbox" /><span><b>Android açılış ekranı ikonu</b> Android 12+ splash, tüm yoğunluklar</span></label>
+          <label class="check big"><input id="x-feature" type="checkbox" /><span><b>Play Store tanıtım görseli</b> 1024 × 500 öne çıkan görsel</span></label>
           <label class="field"><span>Ek PNG boyutları</span><input id="x-sizes" placeholder="örn. 64, 128, 256" /></label>
           <button type="button" class="btn small" id="x-copy-svg">SVG kodunu kopyala</button>
         </details>
         <p class="muted" id="x-note"></p>
         <div class="actions">
           <button value="cancel" class="btn ghost">Vazgeç</button>
+          <button id="x-share" type="button" class="btn" hidden>Paylaş</button>
           <button id="x-go" value="default" class="btn primary">ZIP indir</button>
         </div>
       </form>
@@ -380,6 +387,40 @@
         </ul>
         <p class="muted small">Mac’te Ctrl yerine ⌘ kullan.</p>
         <div class="actions"><button value="cancel" class="btn primary">Anladım</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="projects-dialog" class="wide projects-dialog">
+      <form method="dialog">
+        <div class="icons-head">
+          <h2>Projelerim</h2>
+          <div class="row">
+            <button type="button" class="btn small" id="p-new"><i data-icon="filePlus"></i>Yeni proje</button>
+            <label class="btn small" title="Başka bir cihazdan ya da yedekten .icon dosyası aç"><i data-icon="folder"></i>.icon aç<input id="p-open-file" type="file" accept=".icon,.json,application/json" hidden /></label>
+          </div>
+        </div>
+        <p class="muted small">Projeler bu cihazda saklanır. Başka bir cihaza taşımak ya da yedeklemek için <b>.icon</b> olarak kaydet.</p>
+        <ul class="projects" id="projects-list"></ul>
+        <div class="actions"><button value="cancel" class="btn ghost">Kapat</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="palette-dialog">
+      <form method="dialog">
+        <h2>Renk paletlerim</h2>
+        <p class="muted small">Renk kutularının altındaki paletten bir renge dokununca seçili şekle (ya da arka plana) uygulanır. <b>+</b> o anki rengi palete ekler.</p>
+        <label class="field"><span>Palet</span><select id="pal-select" class="select"></select></label>
+        <label class="field"><span>Palet adı</span><input id="pal-name" maxlength="40" /></label>
+        <div class="pal-edit" id="pal-colors"></div>
+        <div class="row">
+          <span class="color"><input type="color" id="pal-pick" value="#88d2c5" /><input class="hex" id="pal-hex" value="#88d2c5" spellcheck="false" maxlength="7" /></span>
+          <button type="button" class="btn small" id="pal-add">Renk ekle</button>
+        </div>
+        <div class="row wrap">
+          <button type="button" class="btn small" id="pal-new">Yeni palet</button>
+          <button type="button" class="btn small danger" id="pal-delete">Paleti sil</button>
+        </div>
+        <div class="actions"><button value="cancel" class="btn primary">Tamam</button></div>
       </form>
     </dialog>
 
