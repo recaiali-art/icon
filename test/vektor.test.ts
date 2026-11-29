@@ -46,9 +46,9 @@ describe('vektöre çevir', () => {
     const img = () => square(64, 64, 16, 48, 16, 48, [220, 30, 40]);
     const keep = traceToSvg(img(), { ...DEFAULTS, mode: 'color', colors: 2, removeBg: false });
     const drop = traceToSvg(img(), { ...DEFAULTS, mode: 'color', colors: 2, removeBg: true });
-    console.log('renkler:', keep.svg.match(/fill="#[0-9a-f]+"/g), '| zemin atılınca:', drop.svg.match(/fill="#[0-9a-f]+"/g));
-    expect(keep.shapes).toBeGreaterThan(drop.shapes);
-    expect(keep.svg).toContain('fill="#ffffff"');
+    expect(keep.shapes).toBe(2); // yakın beyaz tonlar tek şekil
+    expect(drop.shapes).toBe(1);
+    expect(keep.svg).toMatch(/fill="#f[ef]f[ef]f[ef]"/);
     expect(keep.svg).not.toContain('NaN');
   });
 

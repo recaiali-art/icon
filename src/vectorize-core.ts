@@ -134,24 +134,36 @@ export function traceToSvg(img: Img, o: TraceOptions): TraceResult {
     });
   }
 
-  let shapes = 0;
-  let parts = 0;
-  let body = '';
+  // Neredeyse aynı tonlar (ör. #fefefe ve #ffffff) tek şekilde birleşir: renk başına bir şekil.
+  const groups: { fill: string; rgb: Rgba; ds: string[]; area: number }[] = [];
+  const toRgb = (h: string): Rgba => ({ r: parseInt(h.slice(1, 3), 16), g: parseInt(h.slice(3, 5), 16), b: parseInt(h.slice(5, 7), 16), a: 255 });
   td.layers.forEach((layer, l) => {
     const fill = fills[l];
     if (!fill) return;
     const ds: string[] = [];
+    let area = 0;
     layer.forEach((path, p) => {
       if (path.isholepath) return;
       const str: string = ImageTracer.svgpathstring(td, l, p, base);
       const m = / d="([^"]*)"/.exec(str);
-      if (m && m[1].trim()) ds.push(m[1].trim());
+      if (m && m[1].trim()) {
+        ds.push(m[1].trim());
+        area += m[1].length;
+      }
     });
     if (!ds.length) return;
-    shapes++;
-    parts += ds.length;
-    body += `<path fill="${fill}" d="${ds.join(' ')}"/>`;
+    const rgb = toRgb(fill);
+    const g = groups.find((x) => dist(x.rgb, rgb) < 30);
+    if (g) {
+      g.ds.push(...ds);
+      // Grubun rengi, daha büyük parçanın rengi olsun.
+      if (area > g.area) { g.fill = fill; g.rgb = rgb; }
+      g.area += area;
+    } else groups.push({ fill, rgb, ds, area });
   });
+  const shapes = groups.length;
+  const parts = groups.reduce((n, g) => n + g.ds.length, 0);
+  const body = groups.map((g) => `<path fill="${g.fill}" d="${g.ds.join(' ')}"/>`).join('');
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${td.width} ${td.height}" width="${td.width}" height="${td.height}">${body}</svg>`;
   return { svg, shapes, parts };
