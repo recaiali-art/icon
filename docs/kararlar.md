@@ -1,0 +1,37 @@
+# Kararlar
+
+En yeni en üstte.
+
+## 2026-11-29
+
+**K14 · Ayarlar penceresi eklendi; teşekkür Hakkında bölümünde.**
+Gerekçe: Logodan GitHub'a gitmek kafa karıştırıyordu; iconprism ve açık kaynak teşekkürleri ayarların içinde, tek bir yerde duruyor.
+
+**K13 · Dik tablette alttaki araç paneli tutamaçla yukarı çekilip büyütülebilir.**
+Gerekçe: Panel sabit 300 px'ti; dik tutuşta ayarlar sığmıyordu. Yükseklik cihazda hatırlanır.
+
+**K12 · Sol üstteki logo Projelerim'i açar.**
+Gerekçe: Logo, uygulamanın "ana sayfası" gibi davranmalı. Vazgeçilen: Hakkında penceresi, tıklanmayan logo.
+
+**K11 · Ali'nin yüklediği logo uygulamanın her yerinde kullanılır** (sekme, PWA, iPhone, masaüstü programı, üst çubuk).
+
+**K10 · Renk paletleri karışık (hazır + üretici); geçiş yönleri ve tüm derinlik efektleri** (gölge, iç gölge, parlama, uzun gölge, parlaklık) eklendi.
+
+**K9 · Hazır logo setleri olarak Simple Icons ve SVG Logos seçildi.**
+
+**K8 · Ücretsiz ikon setleri bilgisayarda `Projeler\ikon-setleri` klasörüne indirildi** (lisanslarıyla birlikte); Kitaplığım'a ZIP olarak yüklenebilir.
+
+**K7 · Vektöre çevir:** PNG/JPG → SVG, iki mod (düz renk / çizgi), üç giriş noktası (üst çubuk, referans resim menüsü, Kitaplığım).
+
+**K6 · Kitaplığım:** kullanıcının kendi ikonları ve setleri cihazda saklanır; PNG/JPG referans resim olarak kullanılır.
+
+**K5 · Eklenen özellikler:** Projelerim, Capacitor dışa aktarma, Android iyileştirmeleri (tek renk ikon, açılış ekranı, tanıtım görseli), Paylaş, renk paletleri.
+
+**K4 · Android tablet için PWA;** yayın yeri herkese açık repo `recaiali-art/icon`, GitHub Pages.
+Gerekçe: Mağazaya gerek kalmadan kurulur, internetsiz çalışır.
+
+**K3 · Windows masaüstü programı Electron ile, adı "İCON".**
+
+**K2 · Uygulama tamamen Türkçe;** ikon adları ve arama da Türkçe.
+
+**K1 · Temel: boysugi20/iconprism** (MIT), bilgisayarda `Projeler\iconprism-main` klasöründe.
