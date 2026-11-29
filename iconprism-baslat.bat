@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title iconprism
+title ICON
 cd /d "%~dp0"
 
 where node >nul 2>nul
@@ -10,14 +10,13 @@ if errorlevel 1 (
   exit /b 1
 )
 
-if not exist node_modules (
-  echo Paketler kuruluyor, ilk seferde birkac dakika surebilir...
-  call npm install
-  if errorlevel 1 (
-    echo Kurulum basarisiz oldu. Yukaridaki hatayi Claude'a gonder.
-    pause
-    exit /b 1
-  )
+echo Paketler kontrol ediliyor (ilk seferde ya da guncellemeden sonra birkac dakika surebilir)...
+set ELECTRON_SKIP_BINARY_DOWNLOAD=1
+call npm install --no-audit --no-fund
+if errorlevel 1 (
+  echo Kurulum basarisiz oldu. Yukaridaki hatayi Claude'a gonder.
+  pause
+  exit /b 1
 )
 
 echo Editor baslatiliyor. Tarayici kendiliginden acilacak.

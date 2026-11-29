@@ -31,6 +31,7 @@
         <button class="btn ghost with-icon ai-btn" id="ai-btn" title="Bir ikonu tarif et, yapay zekâ çizsin ya da mevcut ikonu değiştirsin"><i data-icon="ai"></i><span class="lbl">YZ</span></button>
         <button class="btn ghost with-icon" id="icons-btn" title="1.500 hazır ikondan birini seç ve özelleştir"><i data-icon="library"></i><span class="lbl">İkon ekle</span></button>
         <label class="btn ghost with-icon" title="Bir .svg dosyasındaki şekilleri düzenlenebilir olarak çalışma alanına ekle"><i data-icon="shapes"></i><span class="lbl">SVG içe aktar</span><input id="import" type="file" accept=".svg,image/svg+xml" hidden /></label>
+        <label class="btn ghost with-icon" id="vec-btn" title="PNG ya da JPG resmi düzenlenebilir vektör şekillere çevir"><i data-icon="trace"></i><span class="lbl">Vektöre çevir</span><input id="vec-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden /></label>
         <div class="menu-wrap">
           <button class="btn ghost with-icon" id="ref-btn" aria-haspopup="menu" aria-expanded="false" title="Üzerinden çizmek için şekillerin altına bir resim koy. Dışa aktarılmaz."><i data-icon="image"></i><span class="lbl">Referans resim</span><span class="dot" hidden></span></button>
           <input id="ref-file" type="file" accept="image/*" hidden />
@@ -40,6 +41,7 @@
               <label class="check"><input id="ref-show" type="checkbox" checked /><span>Referans resmi göster</span></label>
               <label class="ref-opacity"><span>Saydamlık</span><input id="ref-opacity" type="range" min="0.05" max="1" step="0.05" /><output id="ref-opacity-val">40%</output></label>
               <button type="button" class="btn small" id="ref-move" title="Taşımak için resmi, boyutlandırmak için köşesini sürükle"><i data-icon="move"></i>Taşı ve boyutlandır</button>
+              <button type="button" class="btn small" id="ref-vector" title="Bu resmi düzenlenebilir vektör şekillere çevir"><i data-icon="trace"></i>Vektöre çevir</button>
               <div class="ref-pair">
                 <button type="button" class="btn small" id="ref-fit" title="Resmin tamamını çalışma alanının içine sığdır">İçine sığdır</button>
                 <button type="button" class="btn small" id="ref-fill" title="Kenarları kırparak tüm çalışma alanını kapla">Alanı doldur</button>
@@ -69,6 +71,7 @@
           <button role="menuitem" data-proxy="ai-btn"><i data-icon="ai"></i><span><b>YZ</b><small>İkonu tarif et, yapay zekâ çizsin</small></span></button>
           <button role="menuitem" data-proxy="icons-btn"><i data-icon="library"></i><span><b>İkon ekle</b><small>1.500 hazır ikondan seç</small></span></button>
           <button role="menuitem" data-proxy="import"><i data-icon="shapes"></i><span><b>SVG içe aktar</b><small>Bir .svg dosyasından şekil ekle</small></span></button>
+          <button role="menuitem" data-proxy="vec-file"><i data-icon="trace"></i><span><b>Vektöre çevir</b><small>PNG/JPG’yi düzenlenebilir şekle çevir</small></span></button>
           <button role="menuitem" data-proxy="ref-btn"><i data-icon="image"></i><span><b>Referans resim</b><small>Üzerinden çizilecek bir resim</small></span></button>
           <button role="menuitem" data-proxy="preview-btn"><i data-icon="eye"></i><span><b>Cihazlarda önizle</b><small>Telefonda, sekmede ve mağazalarda gör</small></span></button>
           <button role="menuitem" data-proxy="dl-svg"><i data-icon="download"></i><span><b>SVG indir</b><small>Düzenlenebilir vektör dosyası</small></span></button>
@@ -377,7 +380,7 @@
             </div>
           </div>
           <div class="icon-grid lib-grid" id="lib-grid" role="listbox" aria-label="Kitaplığım"></div>
-          <p class="muted small">Kendi ikonlarını ve setlerini yükle; bu cihazda saklanır. SVG'ler düzenlenebilir şekil olarak, PNG/JPG'ler üzerinden çizmek için referans resim olarak eklenir. Birden çok dosya ya da bir ZIP seçebilirsin.</p>
+          <p class="muted small">Kendi ikonlarını ve setlerini yükle; bu cihazda saklanır. SVG'ler düzenlenebilir şekil olarak eklenir; PNG/JPG'ler <b>Vektöre çevir</b> penceresinde açılır (istersen oradan referans resim yaparsın). Birden çok dosya ya da bir ZIP seçebilirsin.</p>
         </div>
         <div class="actions"><button value="cancel" class="btn ghost">Kapat</button></div>
       </form>
@@ -445,6 +448,41 @@
           <button type="button" class="btn small danger" id="pal-delete">Paleti sil</button>
         </div>
         <div class="actions"><button value="cancel" class="btn primary">Tamam</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="vector-dialog" class="wide vector-dialog">
+      <form method="dialog">
+        <div class="icons-head">
+          <h2>Vektöre çevir</h2>
+          <label class="btn small" title="Başka bir PNG ya da JPG seç"><i data-icon="image"></i>Başka resim<input id="vec-file2" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden /></label>
+        </div>
+        <div class="vec-body">
+          <div class="vec-view">
+            <div class="vec-pane"><span>Resim</span><img id="vec-src" alt="Kaynak resim" /></div>
+            <div class="vec-pane result"><span>Vektör</span><img id="vec-out" alt="Vektör önizlemesi" /><div class="vec-busy" id="vec-busy" hidden>Çevriliyor…</div></div>
+          </div>
+          <div class="vec-controls">
+            <div class="seg" id="vec-mode"><button type="button" data-v="mono">Tek renk</button><button type="button" data-v="color">Çok renk</button></div>
+            <div class="vec-mono">
+              <label class="vec-range"><span>Açık / koyu sınırı</span><input id="vec-threshold" type="range" min="10" max="245" step="1" /><output id="vec-threshold-val"></output></label>
+              <label class="check"><input id="vec-invert" type="checkbox" /><span>Koyu yerine açık kısımları çiz</span></label>
+              <div class="row"><span class="muted small">Şekil rengi</span><span class="color"><input id="vec-color" type="color" /><input class="hex" id="vec-hex" spellcheck="false" maxlength="7" /></span></div>
+            </div>
+            <div class="vec-color-opts">
+              <label class="vec-range"><span>Renk sayısı</span><input id="vec-colors" type="range" min="2" max="16" step="1" /><output id="vec-colors-val"></output></label>
+              <label class="check"><input id="vec-bg" type="checkbox" /><span>Zemini (kenarlardaki rengi) at</span></label>
+            </div>
+            <label class="vec-range"><span>Ayrıntı</span><input id="vec-detail" type="range" min="0" max="100" step="5" /><output id="vec-detail-val"></output></label>
+            <p class="muted small" id="vec-status" role="status"></p>
+            <p class="muted small">Düz renkli logo, simge ve çizimlerde en iyi sonucu verir. Fotoğraflar çok parçalı olur; onlar için <b>Tek renk</b> ya da referans resim daha uygundur.</p>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn ghost" id="vec-as-ref" title="Resmi çevirmeden, üzerinden çizmek için alta koy">Referans resim yap</button>
+          <button value="cancel" class="btn ghost">Vazgeç</button>
+          <button type="button" class="btn primary" id="vec-go" disabled>Çalışma alanına ekle</button>
+        </div>
       </form>
     </dialog>
 

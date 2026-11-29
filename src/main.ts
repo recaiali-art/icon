@@ -11,6 +11,8 @@ import { hydrateIcons, icon } from './icons';
 import { trLabel } from './tr-names';
 import { BLANK, createProject, currentProject, deleteProject, duplicateProject, freeName, listProjects, parseProjectFile, projectFile, projectMeta, readProject, renameProject, saveProject, setCurrentProject } from './projects';
 import { addFiles, createSet, deleteItems, deleteSet, filterItems, listItems, listSets, moveItems, recolor, renameSet, setFile, type IconSet, type LibItem } from './library';
+import { loadPixels, trace } from './vectorize';
+import { DEFAULTS as VEC_DEFAULTS, type Img, type TraceOptions, type TraceResult } from './vectorize-core';
 import { activePalette, addColor, createPalette, deletePalette, listPalettes, MAX_COLORS, onPalettesChange, removeColor, renamePalette, setActivePalette } from './palettes';
 import { addCustomFont, allFonts, fontInfo, loadFont, nearestWeight, WEIGHT_NAMES, type TextSpec } from './text';
 
@@ -892,6 +894,145 @@ function openIcons() {
 $('icons-btn').addEventListener('click', openIcons);
 $('empty-icons').addEventListener('click', openIcons);
 
+// ---------------------------------------------------------------- vektöre çevir
+
+const vecDialog = $<HTMLDialogElement>('vector-dialog');
+const vecOut = $<HTMLImageElement>('vec-out');
+let vecOpts: TraceOptions = (() => {
+  try { return { ...VEC_DEFAULTS, ...JSON.parse(localStorage.getItem('icon:vec') ?? '{}') }; } catch { return { ...VEC_DEFAULTS }; }
+})();
+let vecSource: { img: Img; blob: Blob; name: string } | null = null;
+let vecResult: TraceResult | null = null;
+let vecRun = 0;
+let vecTimer = 0;
+let vecOutUrl = '';
+
+function syncVecControls() {
+  $('vec-mode').querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.classList.toggle('on', b.dataset.v === vecOpts.mode));
+  vecDialog.querySelector<HTMLElement>('.vec-mono')!.hidden = vecOpts.mode !== 'mono';
+  vecDialog.querySelector<HTMLElement>('.vec-color-opts')!.hidden = vecOpts.mode !== 'color';
+  $<HTMLInputElement>('vec-threshold').value = String(vecOpts.threshold);
+  $('vec-threshold-val').textContent = String(vecOpts.threshold);
+  $<HTMLInputElement>('vec-invert').checked = vecOpts.invert;
+  $<HTMLInputElement>('vec-color').value = vecOpts.color;
+  $<HTMLInputElement>('vec-hex').value = vecOpts.color.toUpperCase();
+  $<HTMLInputElement>('vec-colors').value = String(vecOpts.colors);
+  $('vec-colors-val').textContent = String(vecOpts.colors);
+  $<HTMLInputElement>('vec-bg').checked = vecOpts.removeBg;
+  $<HTMLInputElement>('vec-detail').value = String(vecOpts.detail);
+  $('vec-detail-val').textContent = `%${vecOpts.detail}`;
+}
+
+function setVec(patch: Partial<TraceOptions>) {
+  vecOpts = { ...vecOpts, ...patch };
+  try { localStorage.setItem('icon:vec', JSON.stringify(vecOpts)); } catch { /* yok say */ }
+  syncVecControls();
+  clearTimeout(vecTimer);
+  vecTimer = window.setTimeout(runVector, 220);
+}
+
+async function runVector() {
+  if (!vecSource) return;
+  const run = ++vecRun;
+  const started = performance.now();
+  $('vec-busy').hidden = false;
+  $<HTMLButtonElement>('vec-go').disabled = true;
+  try {
+    const r = await trace(vecSource.img, vecOpts);
+    if (run !== vecRun) return;
+    vecResult = r;
+    if (vecOutUrl) URL.revokeObjectURL(vecOutUrl);
+    vecOutUrl = URL.createObjectURL(new Blob([r.svg], { type: 'image/svg+xml' }));
+    vecOut.src = vecOutUrl;
+    const secs = ((performance.now() - started) / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+    $('vec-status').textContent = r.shapes
+      ? `${r.shapes} şekil (renk başına bir şekil), ${r.parts} parça · ${secs} sn`
+      : 'Hiç şekil çıkmadı. Tek renk modunda sınırı kaydır ya da “açık kısımları çiz”i dene.';
+    $<HTMLButtonElement>('vec-go').disabled = !r.shapes;
+  } catch (err) {
+    if (run !== vecRun) return;
+    console.error(err);
+    $('vec-status').textContent = 'Bu resim çevrilemedi.';
+  } finally {
+    if (run === vecRun) $('vec-busy').hidden = true;
+  }
+}
+
+/** Pencereyi bir resimle açar (dosya, Kitaplığım ya da referans resim). */
+async function openVector(src: Blob | string, name: string) {
+  let loaded: { img: Img; preview: string };
+  let blob: Blob;
+  try {
+    blob = typeof src === 'string' ? await (await fetch(src)).blob() : src;
+    loaded = await loadPixels(blob);
+  } catch {
+    toast('Bu resim okunamadı. PNG, JPG ya da WebP dene.');
+    return;
+  }
+  vecSource = { img: loaded.img, blob, name: name.replace(/\.[a-z0-9]+$/i, '') || 'Vektör çizim' };
+  vecResult = null;
+  $<HTMLImageElement>('vec-src').src = loaded.preview;
+  vecOut.removeAttribute('src');
+  $('vec-status').textContent = '';
+  syncVecControls();
+  if (!vecDialog.open) vecDialog.showModal();
+  runVector();
+}
+
+for (const id of ['vec-file', 'vec-file2']) {
+  $<HTMLInputElement>(id).addEventListener('change', (e) => {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') {
+      toast(file.type === 'image/svg+xml' ? 'Bu zaten bir SVG: “SVG içe aktar” ile ekle.' : 'PNG, JPG ya da WebP bir resim seç.');
+      return;
+    }
+    openVector(file, file.name);
+  });
+}
+$('ref-vector').addEventListener('click', () => {
+  closeMenus();
+  if (!editor.reference.src) { toast('Önce bir referans resim ekle.'); return; }
+  openVector(editor.reference.src, 'Referans çizim');
+});
+$('vec-mode').addEventListener('click', (e) => {
+  const v = (e.target as HTMLElement).closest<HTMLButtonElement>('button')?.dataset.v;
+  if (v === 'mono' || v === 'color') setVec({ mode: v });
+});
+$<HTMLInputElement>('vec-threshold').addEventListener('input', (e) => setVec({ threshold: Number((e.target as HTMLInputElement).value) }));
+$<HTMLInputElement>('vec-invert').addEventListener('change', (e) => setVec({ invert: (e.target as HTMLInputElement).checked }));
+$<HTMLInputElement>('vec-color').addEventListener('change', (e) => setVec({ color: (e.target as HTMLInputElement).value }));
+$<HTMLInputElement>('vec-hex').addEventListener('change', (e) => {
+  const v = (e.target as HTMLInputElement).value.trim().replace(/^#?/, '#');
+  if (/^#[0-9a-f]{6}$/i.test(v)) setVec({ color: v.toLowerCase() });
+  else syncVecControls();
+});
+$<HTMLInputElement>('vec-colors').addEventListener('input', (e) => setVec({ colors: Number((e.target as HTMLInputElement).value) }));
+$<HTMLInputElement>('vec-bg').addEventListener('change', (e) => setVec({ removeBg: (e.target as HTMLInputElement).checked }));
+$<HTMLInputElement>('vec-detail').addEventListener('input', (e) => setVec({ detail: Number((e.target as HTMLInputElement).value) }));
+
+$('vec-go').addEventListener('click', () => {
+  if (!vecResult?.shapes || !vecSource) return;
+  try {
+    if (editing) cancelText();
+    editor.importSVG(vecResult.svg, { fit: 0.72, name: vecSource.name });
+  } catch (err) {
+    showError(err);
+    return;
+  }
+  vecDialog.close();
+  toast(vecResult.shapes > 1
+    ? `${vecResult.shapes} şekil eklendi. Renklerini değiştirmek için Katmanlar’dan tek tek seçebilirsin.`
+    : 'Şekil eklendi. Nokta düzenle (A) ile inceltebilir, rengini Dolgu’dan değiştirebilirsin.');
+});
+$('vec-as-ref').addEventListener('click', async () => {
+  if (!vecSource) return;
+  vecDialog.close();
+  await setReferenceFile(new File([vecSource.blob], vecSource.name, { type: vecSource.blob.type || 'image/png' }));
+});
+
 // ---------------------------------------------------------------- kitaplığım
 
 let iconSource: 'phosphor' | 'lib' = (() => { try { return localStorage.getItem('icon:iconsrc') === 'lib' ? 'lib' : 'phosphor'; } catch { return 'phosphor'; } })();
@@ -970,7 +1111,7 @@ async function renderLib() {
   libGrid.innerHTML = shown.length
     ? shown
         .map(
-          (it) => `<button type="button" class="ic lib-ic${libSelected.has(it.id) ? ' sel' : ''}" data-lib="${it.id}" title="${esc(it.name)}${it.kind === 'image' ? ' (referans resim)' : ''}" role="option">
+          (it) => `<button type="button" class="ic lib-ic${libSelected.has(it.id) ? ' sel' : ''}" data-lib="${it.id}" title="${esc(it.name)}${it.kind === 'image' ? ' (resim: vektöre çevir)' : ''}" role="option">
             <img src="${libThumb(it)}" alt="" draggable="false">${it.kind === 'image' ? '<em>resim</em>' : ''}<span>${esc(it.name)}</span></button>`,
         )
         .join('')
@@ -1034,10 +1175,9 @@ libGrid.addEventListener('click', async (e) => {
   }
   try {
     if (it.kind === 'image') {
-      const blob = await (await fetch(it.data)).blob();
+      // Resim: vektöre çevir penceresi açılır; oradan referans resim de yapılabilir.
       iconsDialog.close();
-      await setReferenceFile(new File([blob], it.name, { type: blob.type || 'image/png' }));
-      toast('Referans resim olarak eklendi. Saydamlığını ve yerini menüden ayarlayabilirsin.');
+      await openVector(it.data, it.name);
       return;
     }
     if (editing) cancelText();
