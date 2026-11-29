@@ -7,6 +7,12 @@ En yeni en üstte.
 **K25 · Canlı şekiller, hazır şekiller, kontur stilleri ve dairesel çoğaltma.**
 Kare, elips, çokgen, yıldız ve hazır şekiller `data.shape` ayarlarını taşıyan, kendi matrisli (applyMatrix kapalı) bileşik yollardır; yol `src/shapes.ts`'te üretilir. Nokta düzenlemeye geçince ya da birleştirince düz şekle çevrilir. Ölçeklemede ölçü şekle işlenir (köşeler esnemez). Ok başlı çizgi bir gruptur (`data.arrow`). "Çizgiyi şekle çevir" paperjs-offset (MIT) kullanır; Vite'ta `paper` → `paper-core` takma adı bu yüzden var. Ölçüyle çizim için ayrı bir şey eklenmedi: Boyut sekmesindeki X, Y, En, Boy ve ↻ zaten bunu yapıyor.
 
+**K24 · Yerleşik yazı tipi paketi: 31 yazı tipi, 6 tür.**
+Hepsi Google Fonts / OFL, Türkçe harflerin tümü testle denetleniyor. Her ağırlık için latin + latin-ext woff dosyası gömülür (opentype.js woff2 açamaz); toplam ~2,4 MB, precache ile çevrimdışı. Fredoka Türkçe harf içermediği için listeden çıktı (eski projeler için yüklenebilir), yerine Baloo 2. Yüklenen yazı tipleri IndexedDB'de (`icon-fonts`) saklanır. Metin dışa aktarmada zaten şekil olarak çıkar.
+
+**K23 · Logo, Ali'nin yüklediği kirpi-icon-icons.zip ile yenilendi.**
+Koyu petrol mavisi geçişli zemin, büyük sarı daire, siyah kirpi. Dosyalar: public/ (favicon, PWA ikonları), build/icon.png, electron/icon.png.
+
 **K22 · Katmanlar dokunmatiğe göre yeniden yapıldı.**
 Göz ve kilit her zaman görünür; sola kaydırınca Çoğalt ve Sil; sıralama soldaki tutamaçtan sürükleyerek (eski sürükle-bırak tablette çalışmıyordu); uzun basış seçime ekler. Hesaplar `src/layerlist.ts`'de.
 
