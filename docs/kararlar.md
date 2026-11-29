@@ -4,6 +4,9 @@ En yeni en üstte.
 
 ## 2026-11-29
 
+**K23 · Logo, Ali'nin yüklediği kirpi-icon-icons.zip ile yenilendi.**
+Koyu petrol mavisi geçişli zemin, büyük sarı daire, siyah kirpi. Dosyalar: public/ (favicon, PWA ikonları), build/icon.png, electron/icon.png.
+
 **K22 · Katmanlar dokunmatiğe göre yeniden yapıldı.**
 Göz ve kilit her zaman görünür; sola kaydırınca Çoğalt ve Sil; sıralama soldaki tutamaçtan sürükleyerek (eski sürükle-bırak tablette çalışmıyordu); uzun basış seçime ekler. Hesaplar `src/layerlist.ts`'de.
 
