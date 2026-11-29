@@ -22,7 +22,7 @@ Yeni bir oturuma buradan başla. Ayrıntılar `docs/` altında (harita: `docs/RE
 
 ## Şu an neredeyiz (2026-11-29)
 
-Tamamlanan başlıca özellikler: Türkçe arayüz ve arama, Projelerim, Kitaplığım, Vektöre çevir, renk paletleri ve efektler, Capacitor dışa aktarma, Paylaş, yeni logo, Ayarlar (Hakkında + teşekkür, güncelleme denetimi), dik tablette çekilebilir alt panel, kirpi sembolü, tek "Ekle" menüsü, adlı araç şeridi, bağlama duyarlı panel ve şekil üstü araç çubuğu.
+Tamamlanan başlıca özellikler: Türkçe arayüz ve arama, Projelerim, Kitaplığım, Vektöre çevir, renk paletleri ve efektler, Capacitor dışa aktarma, Paylaş, yeni logo, Ayarlar (Hakkında + teşekkür, güncelleme denetimi), dik tablette çekilebilir alt panel, kirpi sembolü, tek "Ekle" menüsü, adlı araç şeridi, bağlama duyarlı panel ve şekil üstü araç çubuğu, yatayda da sekmeli panel, şeridin altında Projeler/Kitaplık/Yardım/Ayarlar, dokunmatik katmanlar (kaydır, sürükle).
 
 ## Sıradaki adım
 

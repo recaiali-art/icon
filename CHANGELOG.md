@@ -1,6 +1,10 @@
 # Değişiklikler
 
 ## 2026-11-29
+- Yatay tablette de seçili şeklin ayarları Renk, Boyut, Efekt ve Düzen sekmelerinde; sekmeler simgeli ve büyük.
+- Boyut ve Düzen düğmeleri yenilendi: simgeli, yazılı, aynı boyutta kutucuklar; sayı kutularında ▲▼ düğmeleri, oranı koruyan zincir düğmesi, ayrı kırmızı "Şekli sil".
+- Sol şeridin altında Projeler, Kitaplık, Yardım ve Ayarlar. Yardım ve Ayarlar üst çubuktan buraya taşındı.
+- Katmanlar: göz ve kilit her zaman görünür; satırı sola kaydırınca Çoğalt ve Sil; soldaki tutamaçtan sürükleyerek sıralama (tablette de çalışır); uzun basınca seçime ekleme; iki ve daha fazla katman seçilince "Seçilenleri grupla".
 - Yeni renk seçici: büyük renk alanı ve ton çubuğu, eski/yeni renk karşılaştırması, #kod, "Bu ikonda", palet, son kullanılanlar ve 32 hazır renk. Renk ikonda anında değişir; Vazgeç eski rengine döndürür.
 - Dik tablette üst çubuk taslaktaki gibi: Geri/İleri, Ekle, Önizle, ☰ ve Dışa aktar. Yeni ikon, Yapay zekâ, İndir, Yapış ve Ekrana sığdır ☰ menüsünde.
 - Arka plan: küçük hazır renk ve geçiş kutuları; tam düzenleyici "Özel renk…" ile açılıyor.

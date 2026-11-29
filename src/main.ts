@@ -1,6 +1,6 @@
 import './style.css';
 import paper from 'paper/dist/paper-core';
-import { Editor, isText, type Align, type BooleanOp, type Effects, type Fill, type ToolName } from './editor';
+import { Editor, isText, readFill, type Align, type BooleanOp, type Effects, type Fill, type ToolName } from './editor';
 import { buildZip, parseSizes, slug } from './export';
 import { TEMPLATES, type Template } from './templates';
 import { buildMessages, chat, EXAMPLES, extractSvg, isReady, listModels, loadSettings, PROVIDERS, sanitizeSvg, saveSettings, suggestModel, type AiSettings } from './ai';
@@ -15,6 +15,7 @@ import { loadPixels, trace } from './vectorize';
 import { DEFAULTS as VEC_DEFAULTS, type Img, type TraceOptions, type TraceResult } from './vectorize-core';
 import { activePalette, addColor, BG_GRADIENTS, copyPalette, createPalette, deletePalette, generatePalette, HARMONIES, isPreset, listPalettes, MAX_COLORS, onPalettesChange, PRESETS, removeColor, renamePalette, savePalette, setActivePalette, type Harmony } from './palettes';
 import { colorsInSvg, initColorPicker } from './colorpicker';
+import { dropSlot, slotToStackIndex, SWIPE_WIDTH, swipeOffset, swipeSettles } from './layerlist';
 import { addCustomFont, allFonts, fontInfo, loadFont, nearestWeight, WEIGHT_NAMES, type TextSpec } from './text';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -61,9 +62,27 @@ toolsEl.innerHTML = TOOLS.map(
     `<button data-tool="${t.id}" aria-label="${t.label}: ${t.desc} Kısayol ${t.key}">${icon(t.id)}<span class="tl" aria-hidden="true">${t.short}</span><kbd>${t.key}</kbd>` +
     `<span class="tool-tip" aria-hidden="true"><b>${t.label}</b><kbd>${t.key}</kbd><small>${t.desc}</small></span></button>`,
 ).join('');
+// Şeridin altı: Projeler, Kitaplık, Yardım ve Ayarlar (üst çubuktaki düğmelerin kısayolları).
+const RAIL_FOOT = [
+  { proxy: 'brand-btn', icon: 'folder', short: 'Projeler', label: 'Projelerim', desc: 'Kaydettiğin ikonları aç, çoğalt ya da sil.' },
+  { proxy: 'rail-lib', icon: 'myLib', short: 'Kitaplık', label: 'Kitaplığım', desc: 'Kendi yüklediğin ikonlar ve setler.' },
+  { proxy: 'help', icon: 'help', short: 'Yardım', label: 'Yardım ve kısayollar', desc: 'İCON nasıl çalışır.' },
+  { proxy: 'settings-btn', icon: 'gear', short: 'Ayarlar', label: 'Ayarlar', desc: 'Güncelleme, depolama, hakkında.' },
+];
+toolsEl.insertAdjacentHTML(
+  'beforeend',
+  `<div class="rail-foot">${RAIL_FOOT.map(
+    (f) =>
+      `<button type="button" data-rail="${f.proxy}" aria-label="${f.label}">${icon(f.icon)}<span class="tl" aria-hidden="true">${f.short}</span>` +
+      `<span class="tool-tip" aria-hidden="true"><b>${f.label}</b><small>${f.desc}</small></span></button>`,
+  ).join('')}</div>`,
+);
 toolsEl.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-tool]');
   if (b) editor.setTool(b.dataset.tool as ToolName);
+  const r = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-rail]')?.dataset.rail;
+  if (r === 'rail-lib') openMyLibrary();
+  else if (r) document.getElementById(r)?.click();
 });
 
 function syncTool() {
@@ -523,6 +542,16 @@ geo.forEach((input, i) =>
     editor.setBounds({ x, y, w, h });
   }),
 );
+// Sayı kutularındaki ▲▼: dokunmatikte klavye açmadan değeri artırır/azaltır.
+document.querySelector('#sel-block')!.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-step]');
+  const input = b?.closest('.num')?.querySelector('input');
+  if (!b || !input) return;
+  e.preventDefault();
+  const step = input.id === 'f-rot' ? 15 : 1;
+  input.value = String(Math.round((Number(input.value) || 0) + Number(b.dataset.step) * step));
+  input.dispatchEvent(new Event('change'));
+});
 const rot = $<HTMLInputElement>('f-rot');
 rot.addEventListener('change', () => {
   const v = Number(rot.value);
@@ -594,8 +623,6 @@ function syncPanel() {
 
 // ---------------------------------------------------------------- bağlama duyarlı panel
 
-/** Dar ekranda (alt panel) seçili şeklin ayarları sekmelere bölünür. */
-const narrowPanel = matchMedia('(max-width: 900px)');
 const SHAPE_TOOLS: ToolName[] = ['rect', 'ellipse', 'polygon', 'star', 'line', 'pen', 'text'];
 let panelSec = 'renk';
 
@@ -610,7 +637,8 @@ function syncContext() {
     style: n > 0 || drawing,
     shapetool: ['rect', 'polygon', 'star'].includes(editor.tool),
   };
-  const tabs = narrowPanel.matches && n > 0;
+  // Seçili şeklin ayarları her ekranda (dik ve yatay) dört sekmeye bölünür.
+  const tabs = n > 0;
   $('sec-tabs').hidden = !tabs;
   document.querySelectorAll<HTMLElement>('#design-pane [data-show]').forEach((el) => {
     const show = state[el.dataset.show as keyof typeof state] && (!editor.refEditing || el.id === 'sel-block');
@@ -630,7 +658,6 @@ function syncContext() {
   $('sel-clear').hidden = n === 0;
   syncSelBar();
 }
-narrowPanel.addEventListener('change', syncContext);
 $('sec-tabs').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-sec]');
   if (!b) return;
@@ -1126,6 +1153,12 @@ function openIcons() {
   showIconSource();
 }
 $('icons-btn').addEventListener('click', openIcons);
+/** Şeritteki Kitaplık: ikon penceresini doğrudan Kitaplığım sekmesinde açar. */
+function openMyLibrary() {
+  iconSource = 'lib';
+  try { localStorage.setItem('icon:iconsrc', 'lib'); } catch { /* yok say */ }
+  openIcons();
+}
 $('empty-icons').addEventListener('click', openIcons);
 
 // ---------------------------------------------------------------- vektöre çevir
@@ -1584,37 +1617,80 @@ function esc(t: string) {
   return t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 }
 
+const KIND_LABEL: Record<string, string> = { text: 'Yazı', group: 'Grup', line: 'Çizgi', shape: 'Şekil' };
+
+/** Katmanın küçük resmi: türünün simgesi, şeklin kendi renginde. */
+function layerColor(item: paper.Item): string {
+  try {
+    const f = readFill(item);
+    if (f.type !== 'none') return f.color;
+  } catch { /* gruplar vb. */ }
+  const s = item.strokeColor;
+  return s ? s.toCSS(true) : '#9a9a9a';
+}
+
+let openSwipe: string | null = null;
+
 function syncLayers() {
   const items = editor.layers();
   $('layer-count').textContent = items.length ? String(items.length) : '';
-  if (!showingLayers || layersEl.querySelector('[contenteditable]')) return;
+  $('layers-foot').hidden = editor.selection.length < 2;
+  if (!showingLayers || layersEl.querySelector('[contenteditable]') || layerDrag) return;
+  if (openSwipe && !items.some((i) => String(i.id) === openSwipe)) openSwipe = null;
   layersEl.innerHTML = items.length
     ? items
-        .map(
-          (it) => `<li draggable="true" data-id="${it.id}" class="${editor.selection.includes(it) ? 'on' : ''} ${it.visible ? '' : 'off'} ${it.locked ? 'locked' : ''}">
-            <i class="kind">${icon(KIND_ICON[layerKind(it)])}</i>
-            <span class="name">${esc(layerName(it))}</span>
-            <button class="icon-btn mini" data-act="vis" title="${it.visible ? 'Gizle' : 'Göster'}">${icon(it.visible ? 'eye' : 'eyeOff')}</button>
-            <button class="icon-btn mini" data-act="lock" title="${it.locked ? 'Kilidi aç' : 'Kilitle'}">${icon(it.locked ? 'lock' : 'unlock')}</button>
-          </li>`,
-        )
+        .map((it) => {
+          const kind = layerKind(it);
+          const sub = it.locked ? 'Kilitli' : !it.visible ? 'Gizli' : KIND_LABEL[kind];
+          return `<li data-id="${it.id}" class="${editor.selection.includes(it) ? 'on' : ''} ${it.visible ? '' : 'off'} ${it.locked ? 'locked' : ''} ${openSwipe === String(it.id) ? 'swiped' : ''}">
+            <div class="l-acts">
+              <button type="button" data-act="dup" tabindex="-1">${icon('copy')}Çoğalt</button>
+              <button type="button" data-act="del" tabindex="-1">${icon('trash')}Sil</button>
+            </div>
+            <div class="l-row">
+              <span class="grip" title="Sürükleyerek sırasını değiştir" aria-hidden="true">${icon('grip')}</span>
+              <i class="thumb" style="color:${esc(layerColor(it))}">${icon(KIND_ICON[kind])}</i>
+              <span class="meta"><span class="name">${esc(layerName(it))}</span><small>${sub}</small></span>
+              <button type="button" class="l-btn" data-act="vis" title="${it.visible ? 'Gizle' : 'Göster'}" aria-label="${it.visible ? 'Gizle' : 'Göster'}">${icon(it.visible ? 'eye' : 'eyeOff')}</button>
+              <button type="button" class="l-btn" data-act="lock" title="${it.locked ? 'Kilidi aç' : 'Kilitle'}" aria-label="${it.locked ? 'Kilidi aç' : 'Kilitle'}">${icon(it.locked ? 'lock' : 'unlock')}</button>
+            </div>
+          </li>`;
+        })
         .join('')
     : '<li class="none">Henüz katman yok. Çalışma alanına bir şey çiz.</li>';
 }
 
 const itemById = (id: string | undefined) => editor.layers().find((i) => String(i.id) === id);
 
+function toggleInSelection(item: paper.Item) {
+  if (!item.visible || item.locked) { toast('Seçmek için bu katmanı göster ve kilidini aç.'); return; }
+  editor.select(editor.selection.includes(item) ? editor.selection.filter((i) => i !== item) : [...editor.selection, item]);
+}
+
+/** Bir dokunuş kaydırma, uzun basma ya da sürükleme ile bittiyse ardından gelen tıklama yok sayılır. */
+let swallowClick = false;
+
 layersEl.addEventListener('click', (e) => {
+  if (swallowClick) { swallowClick = false; return; }
   const el = e.target as HTMLElement;
   const li = el.closest<HTMLLIElement>('li[data-id]');
   const item = itemById(li?.dataset.id);
-  if (!item) return;
+  if (!item || !li) return;
   const act = el.closest<HTMLButtonElement>('[data-act]')?.dataset.act;
   if (act === 'vis') return editor.setItemVisible(item, !item.visible);
   if (act === 'lock') return editor.setItemLocked(item, !item.locked);
+  if (act === 'dup' || act === 'del') {
+    openSwipe = null;
+    if (item.locked) { toast('Önce kilidini aç.'); syncLayers(); return; }
+    editor.select([item]);
+    if (act === 'dup') editor.duplicate();
+    else { editor.remove(); toast('Katman silindi. Geri almak için Geri al’a bas.'); }
+    return;
+  }
+  if (openSwipe) { openSwipe = null; syncLayers(); return; }
+  if (e.shiftKey) return toggleInSelection(item);
   if (!item.visible || item.locked) { toast('Seçmek için bu katmanı göster ve kilidini aç.'); return; }
-  if (e.shiftKey) editor.select(editor.selection.includes(item) ? editor.selection.filter((i) => i !== item) : [...editor.selection, item]);
-  else editor.select([item]);
+  editor.select([item]);
 });
 
 layersEl.addEventListener('dblclick', (e) => {
@@ -1639,32 +1715,137 @@ layersEl.addEventListener('dblclick', (e) => {
   name.addEventListener('blur', () => finish(!name.dataset.cancel), { once: true });
 });
 
-let dragId: string | null = null;
-layersEl.addEventListener('dragstart', (e) => {
-  dragId = (e.target as HTMLElement).closest<HTMLLIElement>('li[data-id]')?.dataset.id ?? null;
-  e.dataTransfer?.setData('text/plain', dragId ?? '');
+// Satırda parmak hareketleri: tutamaçtan sürükle (sıra), sola kaydır (Çoğalt/Sil), uzun bas (seçime ekle).
+let layerDrag: { item: paper.Item; li: HTMLLIElement; ghost: HTMLElement; hole: HTMLElement; startY: number; top: number; slot: number } | null = null;
+let layerGesture: { li: HTMLLIElement; id: string; x: number; y: number; mode: 'wait' | 'swipe' | 'scroll'; wasOpen: boolean; offset: number; timer: number } | null = null;
+
+layersEl.addEventListener('pointerdown', (e) => {
+  const el = e.target as HTMLElement;
+  const li = el.closest<HTMLLIElement>('li[data-id]');
+  if (!li || e.button > 0 || el.closest('[contenteditable]')) return;
+  const item = itemById(li.dataset.id);
+  if (!item) return;
+  if (el.closest('.grip')) {
+    e.preventDefault();
+    startLayerDrag(e, li, item);
+    return;
+  }
+  if (el.closest('[data-act]')) return;
+  const id = li.dataset.id!;
+  if (openSwipe && openSwipe !== id) { openSwipe = null; layersEl.querySelectorAll('li.swiped').forEach((x) => x.classList.remove('swiped')); }
+  layerGesture = {
+    li, id, x: e.clientX, y: e.clientY, mode: 'wait', wasOpen: openSwipe === id, offset: 0,
+    timer: window.setTimeout(() => {
+      // Uzun basış: kıpırdamadan yarım saniye tutunca seçime ekler / çıkarır.
+      if (layerGesture?.mode !== 'wait') return;
+      layerGesture = null;
+      swallowClick = true;
+      navigator.vibrate?.(15);
+      toggleInSelection(item);
+    }, 500),
+  };
 });
-layersEl.addEventListener('dragover', (e) => {
-  const li = (e.target as HTMLElement).closest<HTMLLIElement>('li[data-id]');
-  if (!li || !dragId) return;
-  e.preventDefault();
+
+layersEl.addEventListener('pointermove', (e) => {
+  if (layerDrag) return moveLayerDrag(e);
+  const g = layerGesture;
+  if (!g) return;
+  const dx = e.clientX - g.x;
+  const dy = e.clientY - g.y;
+  if (g.mode === 'wait') {
+    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+    clearTimeout(g.timer);
+    g.mode = Math.abs(dx) > Math.abs(dy) ? 'swipe' : 'scroll';
+    if (g.mode === 'swipe') {
+      g.li.setPointerCapture(e.pointerId);
+      g.li.classList.add('swiping');
+    }
+  }
+  if (g.mode !== 'swipe') return;
+  g.offset = swipeOffset(dx, g.wasOpen);
+  // Satır yerinde kalır; Çoğalt ve Sil sağdan kayarak göz ve kilidin üstüne gelir.
+  g.li.querySelector<HTMLElement>('.l-acts')!.style.transform = `translateX(${SWIPE_WIDTH + g.offset}px)`;
+});
+
+function endLayerGesture() {
+  const g = layerGesture;
+  layerGesture = null;
+  if (!g) return;
+  clearTimeout(g.timer);
+  if (g.mode !== 'swipe') return;
+  swallowClick = true;
+  setTimeout(() => (swallowClick = false), 400);
+  g.li.querySelector<HTMLElement>('.l-acts')!.style.transform = '';
+  g.li.classList.remove('swiping');
+  const open = swipeSettles(g.offset);
+  openSwipe = open ? g.id : null;
+  g.li.classList.toggle('swiped', open);
+}
+
+layersEl.addEventListener('pointerup', (e) => { if (layerDrag) endLayerDrag(e); else endLayerGesture(); });
+layersEl.addEventListener('pointercancel', () => { if (layerDrag) cancelLayerDrag(); else endLayerGesture(); });
+
+function startLayerDrag(e: PointerEvent, li: HTMLLIElement, item: paper.Item) {
   const r = li.getBoundingClientRect();
-  layersEl.querySelectorAll('.drop-above, .drop-below').forEach((x) => x.classList.remove('drop-above', 'drop-below'));
-  li.classList.add(e.clientY < r.top + r.height / 2 ? 'drop-above' : 'drop-below');
+  const list = layersEl.getBoundingClientRect();
+  const ghost = li.cloneNode(true) as HTMLElement;
+  ghost.classList.add('ghost');
+  ghost.style.width = `${r.width}px`;
+  const hole = document.createElement('li');
+  hole.className = 'hole';
+  hole.textContent = 'Buraya bırak';
+  hole.style.height = `${r.height}px`;
+  li.after(hole);
+  li.hidden = true;
+  layersEl.append(ghost);
+  layersEl.setPointerCapture(e.pointerId);
+  layerDrag = { item, li, ghost, hole, startY: e.clientY, top: r.top - list.top + layersEl.scrollTop, slot: -1 };
+  openSwipe = null;
+  moveLayerDrag(e);
+}
+
+function moveLayerDrag(e: PointerEvent) {
+  const d = layerDrag!;
+  const maxTop = Math.max(0, layersEl.scrollHeight - d.li.offsetHeight - 8);
+  d.ghost.style.transform = `translateY(${Math.max(4, Math.min(maxTop, d.top + e.clientY - d.startY))}px) rotate(-1deg)`;
+  const rows = [...layersEl.querySelectorAll<HTMLLIElement>('li[data-id]:not(.ghost)')].filter((x) => x !== d.li);
+  const slot = dropSlot(rows.map((x) => { const r = x.getBoundingClientRect(); return r.top + r.height / 2; }), e.clientY);
+  if (slot === d.slot) return;
+  d.slot = slot;
+  if (slot < rows.length) rows[slot].before(d.hole);
+  else rows[rows.length - 1]?.after(d.hole);
+}
+
+function finishLayerDrag() {
+  const d = layerDrag!;
+  layerDrag = null;
+  d.ghost.remove();
+  d.hole.remove();
+  d.li.hidden = false;
+  swallowClick = true;
+  setTimeout(() => (swallowClick = false), 400);
+  return d;
+}
+
+function endLayerDrag(_e: PointerEvent) {
+  const d = finishLayerDrag();
+  const others = editor.layers().length - 1;
+  editor.moveItem(d.item, slotToStackIndex(d.slot, others));
+  syncLayers();
+}
+
+function cancelLayerDrag() {
+  finishLayerDrag();
+  syncLayers();
+}
+
+// Başka yere dokununca açık kaydırma kapanır.
+document.addEventListener('pointerdown', (e) => {
+  if (openSwipe && !(e.target as HTMLElement).closest?.(`#layers li[data-id="${openSwipe}"]`)) {
+    openSwipe = null;
+    layersEl.querySelectorAll('li.swiped').forEach((x) => x.classList.remove('swiped'));
+  }
 });
-layersEl.addEventListener('drop', (e) => {
-  e.preventDefault();
-  const li = (e.target as HTMLElement).closest<HTMLLIElement>('li[data-id]');
-  const item = itemById(dragId ?? undefined);
-  const target = itemById(li?.dataset.id);
-  dragId = null;
-  if (!li || !item || !target || item === target) { syncLayers(); return; }
-  // The list shows the top of the stack first, so "above" in the list means higher in the stack.
-  const others = editor.layers().reverse().filter((i) => i !== item);
-  const t = others.indexOf(target);
-  editor.moveItem(item, li.classList.contains('drop-above') ? t + 1 : t);
-});
-layersEl.addEventListener('dragend', () => { dragId = null; syncLayers(); });
 
 // ---------------------------------------------------------------- reference image
 
@@ -2576,6 +2757,7 @@ function openSettings() {
     }).catch(() => { st.textContent = 'Bilinmiyor.'; });
   } else st.textContent = 'Bu cihaz alanı bildirmiyor.';
   $('settings-btn').classList.remove('has-update');
+  document.querySelector('[data-rail="settings-btn"]')?.classList.remove('has-update');
   settingsDialog.showModal();
 }
 
@@ -2625,6 +2807,7 @@ window.setTimeout(() => {
   newerVersion().then((yes) => {
     if (!yes) return;
     $('settings-btn').classList.add('has-update');
+    document.querySelector('[data-rail="settings-btn"]')?.classList.add('has-update');
     toast('Yeni sürüm hazır: Ayarlar → Güncellemeyi denetle');
   }).catch(() => { /* çevrimdışı */ });
 }, 4000);

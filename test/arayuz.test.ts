@@ -60,6 +60,38 @@ describe('Taslağa uyum', () => {
   });
 });
 
+describe('Yatayda sekmeli panel ve yeni düğmeler', () => {
+  it('sekmelerde simge ve ad var', () => {
+    for (const b of doc.querySelectorAll('#sec-tabs [data-sec]')) {
+      expect(b.querySelector('[data-icon]'), b.textContent!).not.toBeNull();
+      expect(b.textContent!.trim().length).toBeGreaterThan(0);
+    }
+  });
+  it('Düzen sekmesindeki her kutucuk simgeli ve yazılı', () => {
+    const tiles = [...doc.querySelectorAll('#design-pane .tiles button')];
+    expect(tiles.length).toBeGreaterThanOrEqual(20);
+    for (const t of tiles) {
+      expect(t.querySelector('[data-icon]'), t.outerHTML).not.toBeNull();
+      expect(t.textContent!.trim(), t.outerHTML).not.toBe('');
+    }
+    const cmds = tiles.map((t) => t.getAttribute('data-cmd'));
+    expect(cmds).toEqual(expect.arrayContaining(['align-left', 'align-bottom', 'front', 'back', 'duplicate', 'group', 'ungroup', 'rotate-cw', 'flip-v']));
+  });
+  it('Boyut sekmesinde ▲▼ düğmeleri ve oran zinciri var', () => {
+    for (const id of ['f-x', 'f-y', 'f-w', 'f-h', 'f-rot']) expect(doc.getElementById(id)!.closest('.num')!.querySelectorAll('[data-step]'), id).toHaveLength(2);
+    expect(doc.getElementById('f-ratio')!.closest('.chain')).not.toBeNull();
+  });
+});
+
+describe('Sol şerit ve katmanlar', () => {
+  it('şeridin altındaki kısayolların gittiği düğmeler var', () => {
+    for (const id of ['brand-btn', 'help', 'settings-btn', 'icons-btn']) expect(doc.getElementById(id), id).not.toBeNull();
+  });
+  it('çoklu seçimde "Seçilenleri grupla" düğmesi katmanların altında', () => {
+    expect(doc.querySelector('#layers-foot [data-cmd="group"]')).not.toBeNull();
+  });
+});
+
 describe('Kirpi sembolü', () => {
   it('tüm logo dosyaları PNG ve doğru boyutta', () => {
     const size = (p: string) => {

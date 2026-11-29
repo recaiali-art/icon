@@ -146,23 +146,24 @@
       <aside class="panel">
         <div class="panel-grip" id="panel-grip" role="separator" aria-orientation="horizontal" aria-label="Paneli büyütmek için yukarı, küçültmek için aşağı çek" title="Yukarı çek: büyüt · Aşağı çek: küçült · Çift dokun: büyüt/küçült"><span></span></div>
         <div class="tabs" role="tablist">
-          <button role="tab" id="tab-design" class="on" aria-selected="true">Tasarım</button>
-          <button role="tab" id="tab-layers" aria-selected="false">Katmanlar <span id="layer-count"></span></button>
+          <button role="tab" id="tab-design" class="on" aria-selected="true"><i data-icon="pencil"></i>Tasarım</button>
+          <button role="tab" id="tab-layers" aria-selected="false"><i data-icon="layers"></i>Katmanlar <span id="layer-count"></span></button>
         </div>
         <div id="layers-pane" hidden>
           <ol class="layers" id="layers"></ol>
-          <p class="muted small pad">Sıralamak için sürükle. Adını değiştirmek için çift tıkla. Gizli katmanlar dışa aktarılmaz. Kilitli katmanlara tuvalde tıklanamaz.</p>
+          <div class="layers-foot" id="layers-foot" hidden><button type="button" class="btn" data-cmd="group"><i data-icon="group"></i>Seçilenleri grupla</button></div>
+          <p class="muted small pad">Dokun: seç. Uzun bas ya da Shift ile tıkla: seçime ekle. Sola kaydır: Çoğalt ve Sil. Soldaki tutamaçtan sürükle: sırayı değiştir. Çift dokun: adını değiştir. Gizli katmanlar dışa aktarılmaz; kilitli katmanlara tuvalde dokunulamaz.</p>
         </div>
         <div id="design-pane">
         <section class="sel-head" id="sel-head">
           <div><b id="sel-title">Çalışma alanı</b><small id="sel-sub">Bir şekli düzenlemek için ona dokun.</small></div>
           <button type="button" class="btn small" id="sel-clear" hidden>Seçimi bırak</button>
         </section>
-        <div class="seg sec-tabs" id="sec-tabs" role="tablist" aria-label="Ayar grupları" hidden>
-          <button type="button" role="tab" data-sec="renk" class="on" aria-selected="true">Renk</button>
-          <button type="button" role="tab" data-sec="boyut" aria-selected="false">Boyut</button>
-          <button type="button" role="tab" data-sec="efekt" aria-selected="false">Efekt</button>
-          <button type="button" role="tab" data-sec="duzen" aria-selected="false">Düzen</button>
+        <div class="sec-tabs" id="sec-tabs" role="tablist" aria-label="Ayar grupları" hidden>
+          <button type="button" role="tab" data-sec="renk" class="on" aria-selected="true"><i data-icon="palette"></i>Renk</button>
+          <button type="button" role="tab" data-sec="boyut" aria-selected="false"><i data-icon="resize"></i>Boyut</button>
+          <button type="button" role="tab" data-sec="efekt" aria-selected="false"><i data-icon="sparkle"></i>Efekt</button>
+          <button type="button" role="tab" data-sec="duzen" aria-selected="false"><i data-icon="arrange"></i>Düzen</button>
         </div>
         <section class="block quick-add" data-show="none">
           <h2>Hızlı ekle</h2>
@@ -174,20 +175,27 @@
           </div>
         </section>
         <section class="block" id="sel-block" data-show="sel" data-sec="boyut">
-          <h2>Boyut ve konum</h2>
-          <div class="grid4">
-            <label class="num"><span>X</span><input id="f-x" type="number" /></label>
-            <label class="num"><span>Y</span><input id="f-y" type="number" /></label>
-            <label class="num"><span>En</span><input id="f-w" type="number" min="1" /></label>
-            <label class="num"><span>Boy</span><input id="f-h" type="number" min="1" /></label>
-            <label class="num" title="Derece cinsinden döndürme"><span>↻</span><input id="f-rot" type="number" step="15" /></label>
-            <label class="check ratio" title="Yeni boyut yazınca genişlik ve yüksekliği orantılı tut"><input id="f-ratio" type="checkbox" checked /><span>Oranı koru</span></label>
+          <h2>Konum</h2>
+          <div class="grid2">
+            <label class="num big"><span>X</span><input id="f-x" type="number" /><span class="step" aria-hidden="true"><button type="button" tabindex="-1" data-step="1">▲</button><button type="button" tabindex="-1" data-step="-1">▼</button></span></label>
+            <label class="num big"><span>Y</span><input id="f-y" type="number" /><span class="step" aria-hidden="true"><button type="button" tabindex="-1" data-step="1">▲</button><button type="button" tabindex="-1" data-step="-1">▼</button></span></label>
           </div>
-          <div class="row">
-            <button class="icon-btn" data-cmd="rotate-ccw" title="−15° döndür" data-icon="rotateCcw"></button>
-            <button class="icon-btn" data-cmd="rotate-cw" title="+15° döndür" data-icon="rotateCw"></button>
-            <button class="icon-btn" data-cmd="flip-h" title="Yatay çevir" data-icon="flipH"></button>
-            <button class="icon-btn" data-cmd="flip-v" title="Dikey çevir" data-icon="flipV"></button>
+          <h2>Boyut</h2>
+          <div class="size-row">
+            <label class="num big"><span>En</span><input id="f-w" type="number" min="1" /><span class="step" aria-hidden="true"><button type="button" tabindex="-1" data-step="1">▲</button><button type="button" tabindex="-1" data-step="-1">▼</button></span></label>
+            <label class="chain" title="Oranı koru: en ve boy birlikte değişir"><input id="f-ratio" type="checkbox" checked aria-label="Oranı koru" /><i data-icon="link"></i></label>
+            <label class="num big"><span>Boy</span><input id="f-h" type="number" min="1" /><span class="step" aria-hidden="true"><button type="button" tabindex="-1" data-step="1">▲</button><button type="button" tabindex="-1" data-step="-1">▼</button></span></label>
+          </div>
+          <p class="muted small">Zincir açıkken en ve boy birlikte değişir.</p>
+          <h2>Döndür ve çevir</h2>
+          <div class="grid2">
+            <label class="num big" title="Derece cinsinden döndürme"><span>↻</span><input id="f-rot" type="number" step="15" /><span class="step" aria-hidden="true"><button type="button" tabindex="-1" data-step="1">▲</button><button type="button" tabindex="-1" data-step="-1">▼</button></span></label>
+          </div>
+          <div class="tiles four">
+            <button type="button" data-cmd="rotate-ccw" title="−15° döndür"><i data-icon="rotateCcw"></i>−15°</button>
+            <button type="button" data-cmd="rotate-cw" title="+15° döndür"><i data-icon="rotateCw"></i>+15°</button>
+            <button type="button" data-cmd="flip-h" title="Yatay çevir"><i data-icon="flipH"></i>Yatay</button>
+            <button type="button" data-cmd="flip-v" title="Dikey çevir"><i data-icon="flipV"></i>Dikey</button>
           </div>
         </section>
 
@@ -238,7 +246,7 @@
 
         <section class="block" data-show="multi" data-sec="duzen">
           <h2>Birleştir <small>2+ şekil</small></h2>
-          <div class="ops">
+          <div class="tiles four">
             <button data-cmd="unite" title="Birleşim: tek şekilde birleştir"><i data-icon="unite"></i>Birleşim</button>
             <button data-cmd="subtract" title="Üstteki şekilleri alttakinden çıkar"><i data-icon="subtract"></i>Çıkar</button>
             <button data-cmd="intersect" title="Sadece kesişen kısmı tut"><i data-icon="intersect"></i>Kesişim</button>
@@ -247,27 +255,29 @@
         </section>
 
         <section class="block" data-show="sel" data-sec="duzen">
-          <h2>Düzenle</h2>
-          <div class="row">
-            <button class="icon-btn" data-cmd="align-left" title="Sola hizala" data-icon="alignLeft"></button>
-            <button class="icon-btn" data-cmd="align-hcenter" title="Yatay ortala" data-icon="alignH"></button>
-            <button class="icon-btn" data-cmd="align-right" title="Sağa hizala" data-icon="alignRight"></button>
-            <button class="icon-btn" data-cmd="align-top" title="Üste hizala" data-icon="alignTop"></button>
-            <button class="icon-btn" data-cmd="align-vcenter" title="Dikey ortala" data-icon="alignV"></button>
-            <button class="icon-btn" data-cmd="align-bottom" title="Alta hizala" data-icon="alignBottom"></button>
+          <h2>Hizala</h2>
+          <div class="tiles three">
+            <button type="button" data-cmd="align-left" title="Sola hizala"><i data-icon="alignLeft"></i>Sola</button>
+            <button type="button" data-cmd="align-hcenter" title="Yatay ortala"><i data-icon="alignH"></i>Ortala</button>
+            <button type="button" data-cmd="align-right" title="Sağa hizala"><i data-icon="alignRight"></i>Sağa</button>
+            <button type="button" data-cmd="align-top" title="Üste hizala"><i data-icon="alignTop"></i>Üste</button>
+            <button type="button" data-cmd="align-vcenter" title="Dikey ortala"><i data-icon="alignV"></i>Ortaya</button>
+            <button type="button" data-cmd="align-bottom" title="Alta hizala"><i data-icon="alignBottom"></i>Alta</button>
           </div>
-          <div class="row wrap">
-            <button class="btn small" data-cmd="front" title="En öne getir">En öne</button>
-            <button class="btn small" data-cmd="forward" title="Bir öne getir">Öne</button>
-            <button class="btn small" data-cmd="backward" title="Bir arkaya gönder">Arkaya</button>
-            <button class="btn small" data-cmd="back" title="En arkaya gönder">En arkaya</button>
+          <h2>Sıra</h2>
+          <div class="tiles four">
+            <button type="button" data-cmd="front" title="En öne getir"><i data-icon="toFront"></i>En öne</button>
+            <button type="button" data-cmd="forward" title="Bir öne getir"><i data-icon="forward"></i>Öne</button>
+            <button type="button" data-cmd="backward" title="Bir arkaya gönder"><i data-icon="backward"></i>Arkaya</button>
+            <button type="button" data-cmd="back" title="En arkaya gönder"><i data-icon="toBack"></i>En arka</button>
           </div>
-          <div class="row wrap">
-            <button class="btn small" data-cmd="group" title="Grupla (Ctrl+G)">Grupla</button>
-            <button class="btn small" data-cmd="ungroup" title="Grubu çöz (Ctrl+Shift+G)">Grubu çöz</button>
-            <button class="btn small" data-cmd="duplicate" title="Çoğalt (Ctrl+D)">Çoğalt</button>
-            <button class="btn small danger" data-cmd="delete" title="Sil (Delete)">Sil</button>
+          <h2>İşlemler</h2>
+          <div class="tiles three">
+            <button type="button" data-cmd="duplicate" title="Çoğalt (Ctrl+D)"><i data-icon="copy"></i>Çoğalt</button>
+            <button type="button" data-cmd="group" title="Grupla (Ctrl+G)"><i data-icon="group"></i>Grupla</button>
+            <button type="button" data-cmd="ungroup" title="Grubu çöz (Ctrl+Shift+G)"><i data-icon="ungroup"></i>Grubu çöz</button>
           </div>
+          <button type="button" class="btn danger wide-del" data-cmd="delete" title="Sil (Delete)"><i data-icon="trash"></i>Şekli sil</button>
         </section>
 
         <section class="block" data-show="shapetool" data-sec="duzen">
