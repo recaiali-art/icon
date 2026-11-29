@@ -9,6 +9,8 @@ export interface IconImages {
   /** Background on the 108 dp canvas (artboard = centre 72 dp), for adaptive and maskable icons. */
   bgBleed: HTMLImageElement | null;
   fg: HTMLImageElement;
+  /** Efektsiz ön plan: temalı ikon (siluet) gölgeyi leke olarak almasın. */
+  fgPlain?: HTMLImageElement | null;
 }
 
 export async function loadSvg(svg: string): Promise<HTMLImageElement> {
@@ -24,16 +26,18 @@ export interface IconSvgs {
   bg: string | null;
   bgBleed: string | null;
   fg: string;
+  fgPlain?: string | null;
 }
 
 export async function loadImages(svgs: IconSvgs): Promise<IconImages> {
-  const [full, bg, bgBleed, fg] = await Promise.all([
+  const [full, bg, bgBleed, fg, fgPlain] = await Promise.all([
     loadSvg(svgs.full),
     svgs.bg ? loadSvg(svgs.bg) : null,
     svgs.bgBleed ? loadSvg(svgs.bgBleed) : null,
     loadSvg(svgs.fg),
+    svgs.fgPlain && svgs.fgPlain !== svgs.fg ? loadSvg(svgs.fgPlain) : null,
   ]);
-  return { full, bg, bgBleed, fg };
+  return { full, bg, bgBleed, fg, fgPlain };
 }
 
 function canvas(size: number) {
@@ -145,7 +149,7 @@ export function drawAdaptive(imgs: IconImages, size: number, mask: Mask = 'none'
  * Android bu katmanın yalnızca şeklini (saydamlığını) kullanıp temanın rengiyle boyar.
  */
 export function drawMonochrome(imgs: IconImages, size: number) {
-  const c = drawAdaptiveFg(imgs, size);
+  const c = drawAdaptiveFg(imgs.fgPlain ? { ...imgs, fg: imgs.fgPlain } : imgs, size);
   const ctx = c.getContext('2d')!;
   ctx.globalCompositeOperation = 'source-in';
   ctx.fillStyle = '#ffffff';

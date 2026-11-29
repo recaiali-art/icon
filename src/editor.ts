@@ -7,7 +7,9 @@ export const ACCENT = '#e4ff4f';
 const STORAGE_KEY = 'iconprism:doc';
 
 export type ToolName = 'select' | 'node' | 'rect' | 'ellipse' | 'polygon' | 'star' | 'line' | 'pen' | 'text';
-export type FillType = 'none' | 'solid' | 'linear';
+export type FillType = 'none' | 'solid' | 'linear' | 'radial';
+/** Geçişli dolgu mu (doğrusal ya da dairesel)? */
+export const isGradient = (t: FillType | undefined) => t === 'linear' || t === 'radial';
 export type BooleanOp = 'unite' | 'subtract' | 'intersect' | 'exclude';
 export type Align = 'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bottom';
 
@@ -15,8 +17,15 @@ export interface Fill {
   type: FillType;
   color: string;
   color2: string;
-  /** Gradient direction in degrees; 90 runs top to bottom. */
+  /** Gradient direction in degrees; 90 runs top to bottom. Dairesel geçişte kullanılmaz. */
   angle: number;
+}
+
+/** Derinlik efektleri. Gölge, iç gölge ve parlama SVG filtresi olarak dışa aktarılır. */
+export interface Effects {
+  shadow?: { color: string; opacity: number; blur: number; distance: number; angle: number };
+  inner?: { color: string; opacity: number; blur: number; distance: number; angle: number };
+  glow?: { color: string; opacity: number; blur: number };
 }
 export interface Stroke {
   color: string | null;
@@ -79,6 +88,15 @@ export function applyFill(item: paper.Item, f: Fill) {
     item.fillColor = null;
   } else if (f.type === 'solid') {
     item.fillColor = new paper.Color(f.color);
+  } else if (f.type === 'radial') {
+    // Merkezden kenara: 1. renk ortada, 2. renk en uzak köşeye kadar.
+    const b = item.applyMatrix ? item.bounds : item.internalBounds;
+    const r = Math.hypot(b.width, b.height) / 2;
+    item.fillColor = new paper.Color({
+      gradient: { stops: [f.color, f.color2], radial: true },
+      origin: b.center,
+      destination: b.center.add(new paper.Point(r, 0)),
+    } as unknown as string);
   } else {
     // Items that keep their own matrix (text) take gradient points in local space.
     const b = item.applyMatrix ? item.bounds : item.internalBounds;
@@ -115,7 +133,8 @@ export function readFill(item: paper.Item): Fill {
     const stops = c.gradient.stops;
     const g = c as unknown as { origin?: paper.Point; destination?: paper.Point };
     const angle = g.origin && g.destination ? Math.round(g.destination.subtract(g.origin).angle) : 90;
-    return { type: 'linear', color: hex(stops[0].color), color2: hex(stops[stops.length - 1].color), angle };
+    const radial = (c.gradient as unknown as { radial?: boolean }).radial;
+    return { type: radial ? 'radial' : 'linear', color: hex(stops[0].color), color2: hex(stops[stops.length - 1].color), angle };
   }
   return solid(hex(c));
 }
@@ -191,6 +210,53 @@ function cleanSvgForImport(svg: string): string {
   let out = new XMLSerializer().serializeToString(root);
   for (const [from, to] of renames) out = out.split(`#${from})`).join(`#${to})`).split(`"#${from}"`).join(`"#${to}"`);
   return out;
+}
+
+/** Efektler için SVG filtresi: gölge ve parlama şeklin arkasında, iç gölge şeklin içinde. */
+export function effectsFilter(id: string, fx: Effects): string {
+  const num = (n: number) => Math.round(n * 100) / 100;
+  const off = (d: number, angle: number) => {
+    const a = (angle * Math.PI) / 180;
+    return `dx="${num(Math.cos(a) * d)}" dy="${num(Math.sin(a) * d)}"`;
+  };
+  const parts: string[] = [];
+  const merge: string[] = [];
+  if (fx.shadow) {
+    const e = fx.shadow;
+    parts.push(
+      `<feGaussianBlur in="SourceAlpha" stdDeviation="${num(e.blur / 2)}" result="sb"/>`,
+      `<feOffset in="sb" ${off(e.distance, e.angle)} result="so"/>`,
+      `<feFlood flood-color="${e.color}" flood-opacity="${num(e.opacity)}"/>`,
+      `<feComposite in2="so" operator="in" result="shadow"/>`,
+    );
+    merge.push('shadow');
+  }
+  if (fx.glow) {
+    const e = fx.glow;
+    parts.push(
+      `<feGaussianBlur in="SourceAlpha" stdDeviation="${num(e.blur / 2)}" result="gb"/>`,
+      `<feFlood flood-color="${e.color}" flood-opacity="${num(e.opacity)}"/>`,
+      `<feComposite in2="gb" operator="in" result="glow"/>`,
+    );
+    merge.push('glow');
+  }
+  merge.push('SourceGraphic');
+  if (fx.inner) {
+    const e = fx.inner;
+    parts.push(
+      `<feFlood flood-color="${e.color}" flood-opacity="${num(e.opacity)}" result="if"/>`,
+      `<feComposite in="if" in2="SourceAlpha" operator="out" result="iv"/>`,
+      `<feOffset in="iv" ${off(e.distance, e.angle)} result="io"/>`,
+      `<feGaussianBlur in="io" stdDeviation="${num(e.blur / 2)}" result="ib"/>`,
+      `<feComposite in="ib" in2="SourceAlpha" operator="in" result="inner"/>`,
+    );
+    merge.push('inner');
+  }
+  return (
+    `<filter id="${id}" x="-60%" y="-60%" width="220%" height="220%" color-interpolation-filters="sRGB">` +
+    parts.join('') +
+    `<feMerge>${merge.map((m) => `<feMergeNode in="${m}"/>`).join('')}</feMerge></filter>`
+  );
 }
 
 export class Editor {
@@ -395,7 +461,7 @@ export class Editor {
     this.docVersion++;
     paper.project.deselectAll();
     this.applyBackground();
-    this.select([]);
+    this.select([]);    this.refreshFx();
   }
 
   commit() {
@@ -990,7 +1056,7 @@ export class Editor {
       applyFill(item, opts.fill ?? (this.newFill.type === 'none' ? solid('#ffffff') : this.newFill));
     } else {
       item.pathData = d;
-      if (item.data.fill?.type === 'linear') applyFill(item, item.data.fill);
+      if (isGradient(item.data.fill?.type)) applyFill(item, item.data.fill);
     }
     item.data.text = { ...spec };
     if (opts.silent) return item;
@@ -1352,7 +1418,7 @@ export class Editor {
     delete result.data.text;
     delete result.data.rotation;
     const baseFill = readFill(base);
-    if (baseFill.type === 'linear') applyFill(result, baseFill);
+    if (isGradient(baseFill.type)) applyFill(result, baseFill);
     items.forEach((i) => i.remove());
     this.select([result]);
     this.commit();
@@ -1505,6 +1571,156 @@ export class Editor {
     final ? this.commit() : this.onLive();
   }
 
+  // ---------------------------------------------------------------- efektler
+
+  /** İlk seçili öğenin efektleri. */
+  readEffects(): Effects {
+    const fx = this.selection[0]?.data?.fx as Effects | undefined;
+    return fx ? JSON.parse(JSON.stringify(fx)) : {};
+  }
+
+  /** Seçili öğelere gölge, iç gölge ve parlama verir (boş nesne efektleri kaldırır). */
+  setEffects(fx: Effects, final = true) {
+    const empty = !fx.shadow && !fx.inner && !fx.glow;
+    for (const item of this.selection) {
+      if (empty) delete item.data.fx;
+      else item.data.fx = JSON.parse(JSON.stringify(fx));
+      this.previewFx(item);
+    }
+    if (final) this.commit();
+    else {
+      this.drawUI();
+      this.onLive();
+    }
+  }
+
+  /**
+   * Tuvalde yaklaşık önizleme: Paper'ın gölgesi (tek gölge) kullanılır. Gölge ya da parlama
+   * gösterilir; iç gölge yalnızca önizleme kutularında ve dışa aktarmada görünür.
+   * Tuval gölgesi yakınlaştırmayla ölçeklenmediği için değerler yakınlaştırmaya göre çevrilir.
+   */
+  private previewFx(item: paper.Item) {
+    const fx = item.data?.fx as Effects | undefined;
+    const show = fx?.shadow ?? (fx?.glow ? { ...fx.glow, distance: 0, angle: 0 } : null);
+    if (!show) {
+      if (item.shadowColor) {
+        item.shadowColor = null as unknown as paper.Color;
+        item.shadowBlur = 0;
+        item.shadowOffset = new paper.Point(0, 0);
+      }
+      return;
+    }
+    const k = paper.view.zoom * ((paper.view as unknown as { pixelRatio?: number }).pixelRatio ?? 1);
+    const c = new paper.Color(show.color);
+    c.alpha = show.opacity;
+    item.shadowColor = c;
+    item.shadowBlur = show.blur * k;
+    const a = (show.angle * Math.PI) / 180;
+    item.shadowOffset = new paper.Point(Math.cos(a) * show.distance * k, Math.sin(a) * show.distance * k);
+  }
+
+  /** Yakınlaştırma değişince ve belge yüklenince tuval gölgelerini yeniden hesaplar. */
+  refreshFx() {
+    const walk = (items: paper.Item[]) => {
+      for (const it of items) {
+        if (it.data?.fx || it.shadowColor) this.previewFx(it);
+        if (it.children && !(it instanceof paper.CompoundPath)) walk(it.children);
+      }
+    };
+    walk(this.content.children);
+  }
+
+  /** Boolean işlemleri sonuca kaynağın stilini, adını ve seçimini kopyalar: türetilen şekli sıfırla. */
+  private cleanDerived(p: paper.PathItem) {
+    p.strokeColor = null;
+    p.shadowColor = null as unknown as paper.Color;
+    p.shadowBlur = 0;
+    p.shadowOffset = new paper.Point(0, 0);
+    p.selected = false;
+    p.name = null as unknown as string;
+    p.opacity = 1;
+    p.visible = true;
+    p.locked = false;
+  }
+
+  /** Bir öğenin dolgulu alanı, tek yol olarak (proje koordinatlarında). Açık çizgiler ve dolgusuzlar atlanır. */
+  private outlineOf(item: paper.Item): paper.PathItem | null {
+    if (!item.visible) return null;
+    if (item instanceof paper.Group) {
+      let acc: paper.PathItem | null = null;
+      for (const child of item.children) {
+        const o = this.outlineOf(child);
+        if (!o) continue;
+        acc = acc ? (acc.unite(o, { insert: false }) as paper.PathItem) : o;
+      }
+      return acc;
+    }
+    if (!(item instanceof paper.PathItem)) return null;
+    if (item instanceof paper.Path && !item.closed) return null;
+    if (!item.fillColor) return null;
+    const c = item.clone({ insert: false }) as paper.PathItem;
+    if (item.parent && item.parent !== this.content) c.transform(item.parent.globalMatrix);
+    return c;
+  }
+
+  /**
+   * Uzun gölge (flat tarz): şeklin belli bir yönde kayan kopyalarının birleşimi,
+   * çalışma alanıyla kırpılmış, şeklin hemen altında düzenlenebilir bir şekil olarak.
+   */
+  longShadow(o: { length: number; angle: number; color: string; opacity: number }): number {
+    let made = 0;
+    for (const item of [...this.selection]) {
+      const base = this.outlineOf(item);
+      if (!base) continue;
+      base.flatten(3);
+      const a = (o.angle * Math.PI) / 180;
+      const dir = new paper.Point(Math.cos(a), Math.sin(a));
+      const steps = Math.max(8, Math.min(48, Math.round(o.length / 14)));
+      const step = o.length / steps;
+      let acc = base.clone({ insert: false }) as paper.PathItem;
+      for (let k = 1; k <= steps; k++) {
+        const t = base.clone({ insert: false }) as paper.PathItem;
+        t.translate(dir.multiply(step * k));
+        acc = acc.unite(t, { insert: false }) as paper.PathItem;
+      }
+      const board = new paper.Path.Rectangle({ rectangle: new paper.Rectangle(0, 0, ART, ART), insert: false });
+      const shadow = acc.intersect(board, { insert: false }) as paper.PathItem;
+      this.cleanDerived(shadow);
+      shadow.data = { label: 'Uzun gölge' };
+      applyFill(shadow, solid(o.color));
+      shadow.opacity = o.opacity;
+      shadow.insertBelow(item);
+      made++;
+    }
+    if (made) this.commit();
+    return made;
+  }
+
+  /** Parlak vurgu: şeklin üst yarısında yarı saydam beyaz bir "cam" parıltısı, şeklin hemen üstünde. */
+  gloss(o: { opacity: number }): number {
+    let made = 0;
+    for (const item of [...this.selection]) {
+      const base = this.outlineOf(item);
+      if (!base) continue;
+      const b = base.bounds;
+      const lens = new paper.Path.Ellipse({
+        center: [b.center.x, b.top - b.height * 0.08],
+        radius: [b.width * 0.9, b.height * 0.6],
+        insert: false,
+      });
+      const shine = base.intersect(lens, { insert: false }) as paper.PathItem;
+      if (shine.isEmpty()) continue;
+      this.cleanDerived(shine);
+      shine.data = { label: 'Parlak vurgu' };
+      applyFill(shine, solid('#ffffff'));
+      shine.opacity = o.opacity;
+      shine.insertAbove(item);
+      made++;
+    }
+    if (made) this.commit();
+    return made;
+  }
+
   setStroke(s: Stroke, final: boolean) {
     if (!this.selection.length) { this.newStroke = { ...s }; return; }
     for (const i of this.selection) {
@@ -1578,7 +1794,7 @@ export class Editor {
       // Repaint each shape; duotone icons keep their faded second tone through opacity.
       const shapes = item instanceof paper.Group ? item.getItems({ class: paper.PathItem }) : [item];
       for (const sh of shapes) applyFill(sh, opts.fill);
-      if (opts.fill.type === 'linear' && item instanceof paper.Group) applyFill(item, opts.fill);
+      if (isGradient(opts.fill.type) && item instanceof paper.Group) applyFill(item, opts.fill);
     }
     if (opts.name) item.data.label = opts.name;
     if (opts.silent) return item;
@@ -1671,7 +1887,7 @@ export class Editor {
    * 'background-bleed' is the background on a 1536 canvas with the artboard in the middle
    * 1024, matching the 108 dp adaptive layer whose visible 72 dp is the artboard.
    */
-  toSVG(part: 'full' | 'background' | 'background-bleed' | 'foreground' = 'full'): string {
+  toSVG(part: 'full' | 'background' | 'background-bleed' | 'foreground' = 'full', opts: { effects?: boolean } = {}): string {
     // Each export numbers its gradients from color-1, so prefix ids to keep the layers apart.
     // Paper wraps exports that carry <defs> in a nested <svg>, whose viewport clips anything at
     // negative coordinates (the bleed). Unwrap it so the parts sit directly in our root.
@@ -1692,8 +1908,42 @@ export class Editor {
     }
     const parts: string[] = [];
     if (part !== 'foreground' && this.background.enabled) parts.push(exported(this.bgLayer, 'bg'));
-    if (part !== 'background') parts.push(exported(this.content, 'fg'));
+    if (part !== 'background') parts.push(opts.effects === false ? exported(this.content, 'fg') : this.exportWithEffects(exported));
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${ART}" height="${ART}" viewBox="0 0 ${ART} ${ART}">${parts.join('')}</svg>`;
+  }
+
+  /**
+   * Efektli öğelere geçici bir ad verilir (Paper bunu id olarak yazar), dışa aktarılan SVG'de
+   * bu öğelere filtre bağlanır, sonra adlar geri alınır.
+   */
+  private exportWithEffects(exported: (layer: paper.Layer, prefix: string) => string): string {
+    const tagged: { item: paper.Item; name: string | null; id: string; fx: Effects }[] = [];
+    const walk = (items: paper.Item[]) => {
+      for (const it of items) {
+        const fx = it.data?.fx as Effects | undefined;
+        if (fx && (fx.shadow || fx.inner || fx.glow) && it.visible) {
+          const id = `icfx${tagged.length}`;
+          tagged.push({ item: it, name: it.name, id, fx });
+          it.name = id;
+        }
+        if (it.children && !(it instanceof paper.CompoundPath)) walk(it.children);
+      }
+    };
+    walk(this.content.children);
+    let out: string;
+    try {
+      out = exported(this.content, 'fg');
+    } finally {
+      for (const t of tagged) t.item.name = t.name as string;
+    }
+    if (!tagged.length) return out;
+    let defs = '';
+    for (const t of tagged) {
+      const fid = `fg-${t.id}-f`;
+      out = out.replace(`id="fg-${t.id}"`, `id="fg-${t.id}" filter="url(#${fid})"`);
+      defs += effectsFilter(fid, t.fx);
+    }
+    return `<defs>${defs}</defs>${out}`;
   }
 
   // ---------------------------------------------------------------- keyboard

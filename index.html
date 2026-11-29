@@ -183,6 +183,12 @@
           </div>
         </section>
 
+        <section class="block fx-block" id="fx-block">
+          <h2>Efektler <small>derinlik</small></h2>
+          <p class="muted small" id="fx-empty">Efekt eklemek için bir şekil seç.</p>
+          <div id="fx"></div>
+        </section>
+
         <section class="block">
           <h2>Birleştir <small>2+ şekil</small></h2>
           <div class="ops">
@@ -229,6 +235,8 @@
           <h2>Arka plan</h2>
           <label class="check"><input id="bg-on" type="checkbox" /><span>Çalışma alanını doldur</span></label>
           <div id="bg-fill"></div>
+          <h3>Hazır geçişler</h3>
+          <div class="bg-presets" id="bg-presets"></div>
           <h3>Kılavuzlar</h3>
           <div class="row wrap">
             <label class="check"><input id="g-ios" type="checkbox" /><span>iOS maskesi</span></label>
@@ -434,9 +442,11 @@
 
     <dialog id="palette-dialog">
       <form method="dialog">
-        <h2>Renk paletlerim</h2>
+        <h2>Renk paletleri</h2>
         <p class="muted small">Renk kutularının altındaki paletten bir renge dokununca seçili şekle (ya da arka plana) uygulanır. <b>+</b> o anki rengi palete ekler.</p>
         <label class="field"><span>Palet</span><select id="pal-select" class="select"></select></label>
+        <p class="muted small" id="pal-preset-note" hidden>Bu hazır bir palet; olduğu gibi kullanabilirsin. Düzenlemek için kopyala.</p>
+        <button type="button" class="btn small" id="pal-copy" hidden>Kopyala ve düzenle</button>
         <label class="field"><span>Palet adı</span><input id="pal-name" maxlength="40" /></label>
         <div class="pal-edit" id="pal-colors"></div>
         <div class="row">
@@ -447,6 +457,20 @@
           <button type="button" class="btn small" id="pal-new">Yeni palet</button>
           <button type="button" class="btn small danger" id="pal-delete">Paleti sil</button>
         </div>
+        <details class="more pal-gen" id="pal-gen" open>
+          <summary>Palet üret</summary>
+          <div class="row">
+            <span class="muted small">Ana renk</span>
+            <span class="color"><input type="color" id="gen-base" value="#387497" /><input class="hex" id="gen-hex" value="#387497" spellcheck="false" maxlength="7" /></span>
+          </div>
+          <label class="field"><span>Uyum</span><select id="gen-harmony" class="select"></select></label>
+          <label class="vec-range"><span>Renk sayısı</span><input id="gen-count" type="range" min="2" max="12" step="1" value="6" /><output id="gen-count-val">6</output></label>
+          <div class="pal-edit gen-preview" id="gen-preview"></div>
+          <div class="row wrap">
+            <button type="button" class="btn small" id="gen-random" title="Rastgele bir ana renk dene">Rastgele</button>
+            <button type="button" class="btn small primary" id="gen-save">Paletlerime kaydet</button>
+          </div>
+        </details>
         <div class="actions"><button value="cancel" class="btn primary">Tamam</button></div>
       </form>
     </dialog>

@@ -1,6 +1,6 @@
 import './style.css';
 import paper from 'paper/dist/paper-core';
-import { Editor, isText, type Align, type BooleanOp, type Fill, type ToolName } from './editor';
+import { Editor, isText, type Align, type BooleanOp, type Effects, type Fill, type ToolName } from './editor';
 import { buildZip, parseSizes, slug } from './export';
 import { TEMPLATES, type Template } from './templates';
 import { buildMessages, chat, EXAMPLES, extractSvg, isReady, listModels, loadSettings, PROVIDERS, sanitizeSvg, saveSettings, suggestModel, type AiSettings } from './ai';
@@ -13,7 +13,7 @@ import { BLANK, createProject, currentProject, deleteProject, duplicateProject, 
 import { addFiles, createSet, deleteItems, deleteSet, filterItems, listItems, listSets, moveItems, recolor, renameSet, setFile, type IconSet, type LibItem } from './library';
 import { loadPixels, trace } from './vectorize';
 import { DEFAULTS as VEC_DEFAULTS, type Img, type TraceOptions, type TraceResult } from './vectorize-core';
-import { activePalette, addColor, createPalette, deletePalette, listPalettes, MAX_COLORS, onPalettesChange, removeColor, renamePalette, setActivePalette } from './palettes';
+import { activePalette, addColor, BG_GRADIENTS, copyPalette, createPalette, deletePalette, generatePalette, HARMONIES, isPreset, listPalettes, MAX_COLORS, onPalettesChange, PRESETS, removeColor, renamePalette, savePalette, setActivePalette, type Harmony } from './palettes';
 import { addCustomFont, allFonts, fontInfo, loadFont, nearestWeight, WEIGHT_NAMES, type TextSpec } from './text';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -72,15 +72,29 @@ function syncTool() {
 
 // ---------------------------------------------------------------- fill control
 
+/** Yön düğmeleri: açı, 1. renkten 2. renge doğru. Ortada renkleri ters çevirme. */
+const DIRS: ({ a: number; s: string; t: string } | null)[] = [
+  { a: 225, s: '↖', t: 'Sağ alttan sol üste' }, { a: 270, s: '↑', t: 'Aşağıdan yukarı' }, { a: 315, s: '↗', t: 'Sol alttan sağ üste' },
+  { a: 180, s: '←', t: 'Sağdan sola' }, null, { a: 0, s: '→', t: 'Soldan sağa' },
+  { a: 135, s: '↙', t: 'Sağ üstten sol alta' }, { a: 90, s: '↓', t: 'Yukarıdan aşağı' }, { a: 45, s: '↘', t: 'Sol üstten sağ alta' },
+];
+
 function fillControl(root: HTMLElement, onInput: (f: Fill, final: boolean) => void) {
   root.className = 'fill';
   root.innerHTML = `
-    <div class="seg">
-      <button data-v="none">Yok</button><button data-v="solid">Düz</button><button data-v="linear">Geçişli</button>
+    <div class="seg seg4">
+      <button data-v="none">Yok</button><button data-v="solid">Düz</button><button data-v="linear" title="Doğrusal geçiş">Doğrusal</button><button data-v="radial" title="Merkezden kenara dairesel geçiş">Dairesel</button>
     </div>
     <div class="row c1"><span class="color"><input type="color"><input class="hex" spellcheck="false" maxlength="7"></span></div>
     <div class="row c2"><span class="color"><input type="color"><input class="hex" spellcheck="false" maxlength="7"></span>
       <label class="num small" title="Geçiş açısı"><span>∠</span><input class="angle" type="number" step="15"></label></div>
+    <div class="dir-row">
+      <div class="dir-pad" title="Geçişin yönü: 1. renkten 2. renge">
+        ${DIRS.map((d) => (d ? `<button type="button" data-a="${d.a}" title="${d.t}">${d.s}</button>` : '<button type="button" class="swap" title="Renkleri ters çevir">⇅</button>')).join('')}
+      </div>
+      <span class="muted small dir-help">1. renk başlangıç, 2. renk bitiş.</span>
+      <button type="button" class="btn small swap-only" title="Renkleri ters çevir">⇅ Renkleri ters çevir</button>
+    </div>
     <div class="pal-strip"></div>`;
   let f: Fill = { type: 'solid', color: '#ffffff', color2: '#000000', angle: 90 };
   const [c1, c2] = [root.querySelector<HTMLElement>('.c1')!, root.querySelector<HTMLElement>('.c2')!];
@@ -89,7 +103,14 @@ function fillControl(root: HTMLElement, onInput: (f: Fill, final: boolean) => vo
   const render = () => {
     root.querySelectorAll<HTMLButtonElement>('.seg button').forEach((b) => b.classList.toggle('on', b.dataset.v === f.type));
     c1.hidden = f.type === 'none';
-    c2.hidden = f.type !== 'linear';
+    c2.hidden = f.type !== 'linear' && f.type !== 'radial';
+    angle.closest('label')!.hidden = f.type !== 'linear';
+    root.querySelector<HTMLElement>('.dir-row')!.hidden = f.type !== 'linear' && f.type !== 'radial';
+    root.querySelector<HTMLElement>('.dir-pad')!.hidden = f.type !== 'linear';
+    root.querySelector<HTMLElement>('.dir-help')!.hidden = f.type !== 'linear';
+    root.querySelector<HTMLElement>('.swap-only')!.hidden = f.type !== 'radial';
+    const a = ((Math.round(f.angle) % 360) + 360) % 360;
+    root.querySelectorAll<HTMLButtonElement>('.dir-pad [data-a]').forEach((b) => b.classList.toggle('on', Number(b.dataset.a) === a));
     for (const [row, val] of [[c1, f.color], [c2, f.color2]] as const) {
       row.querySelector<HTMLInputElement>('input[type=color]')!.value = val;
       row.querySelector<HTMLInputElement>('.hex')!.value = val;
@@ -112,6 +133,14 @@ function fillControl(root: HTMLElement, onInput: (f: Fill, final: boolean) => vo
     });
   }
   angle.addEventListener('change', () => { f.angle = Number(angle.value) || 0; emit(true); });
+  root.querySelector('.dir-row')!.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+    if (!b) return;
+    if (b.dataset.a) f.angle = Number(b.dataset.a);
+    else if (b.classList.contains('swap') || b.classList.contains('swap-only')) [f.color, f.color2] = [f.color2, f.color];
+    else return;
+    emit(true);
+  });
 
   // Kayıtlı palet: dokun = renk, Shift+dokun = geçişin 2. rengi, + = o anki rengi ekle.
   const strip = root.querySelector<HTMLElement>('.pal-strip')!;
@@ -120,7 +149,7 @@ function fillControl(root: HTMLElement, onInput: (f: Fill, final: boolean) => vo
     strip.innerHTML =
       `<button type="button" class="pal-name" title="Paletleri düzenle">${esc(p.name)}</button>` +
       p.colors.map((c) => `<button type="button" class="sw" data-c="${c}" style="--c:${c}" title="${c} (Shift: geçişin 2. rengi)"></button>`).join('') +
-      (p.colors.length < MAX_COLORS ? '<button type="button" class="sw add" title="O anki rengi palete ekle">+</button>' : '');
+      (p.colors.length < MAX_COLORS && !isPreset(p.id) ? '<button type="button" class="sw add" title="O anki rengi palete ekle">+</button>' : '');
   };
   strip.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
@@ -132,7 +161,7 @@ function fillControl(root: HTMLElement, onInput: (f: Fill, final: boolean) => vo
     }
     const c = b.dataset.c;
     if (!c) return;
-    if (e.shiftKey && f.type === 'linear') f.color2 = c;
+    if (e.shiftKey && (f.type === 'linear' || f.type === 'radial')) f.color2 = c;
     else {
       if (f.type === 'none') f.type = 'solid';
       f.color = c;
@@ -146,6 +175,126 @@ function fillControl(root: HTMLElement, onInput: (f: Fill, final: boolean) => vo
 }
 
 const fill = fillControl($('fill'), (f, final) => editor.setFill(f, final));
+
+// ---------------------------------------------------------------- efektler
+
+const FX_DEFAULTS: Required<Effects> = {
+  shadow: { color: '#000000', opacity: 0.35, blur: 40, distance: 24, angle: 90 },
+  inner: { color: '#000000', opacity: 0.35, blur: 24, distance: 12, angle: 90 },
+  glow: { color: '#ffffff', opacity: 0.7, blur: 60 },
+};
+const FX_ANGLES = [
+  { a: 90, t: '↓ Aşağı' }, { a: 45, t: '↘ Sağ alt' }, { a: 135, t: '↙ Sol alt' }, { a: 0, t: '→ Sağ' },
+  { a: 180, t: '← Sol' }, { a: 270, t: '↑ Yukarı' }, { a: 315, t: '↗ Sağ üst' }, { a: 225, t: '↖ Sol üst' },
+];
+type FxKey = keyof Effects;
+const FX_ROWS: { key: FxKey; label: string; hint: string; fields: { k: string; label: string; min: number; max: number; step: number; pct?: boolean }[]; dir: boolean }[] = [
+  { key: 'shadow', label: 'Yumuşak gölge', hint: 'Şeklin altına derinlik verir.', dir: true, fields: [
+    { k: 'opacity', label: 'Saydamlık', min: 0.05, max: 1, step: 0.05, pct: true },
+    { k: 'blur', label: 'Yumuşaklık', min: 0, max: 160, step: 2 },
+    { k: 'distance', label: 'Uzaklık', min: 0, max: 120, step: 2 },
+  ] },
+  { key: 'inner', label: 'İç gölge', hint: 'Kabartma ya da çukur hissi.', dir: true, fields: [
+    { k: 'opacity', label: 'Saydamlık', min: 0.05, max: 1, step: 0.05, pct: true },
+    { k: 'blur', label: 'Yumuşaklık', min: 0, max: 120, step: 2 },
+    { k: 'distance', label: 'Uzaklık', min: 0, max: 80, step: 2 },
+  ] },
+  { key: 'glow', label: 'Parlama', hint: 'Koyu zeminde yumuşak ışık.', dir: false, fields: [
+    { k: 'opacity', label: 'Saydamlık', min: 0.05, max: 1, step: 0.05, pct: true },
+    { k: 'blur', label: 'Boyut', min: 4, max: 200, step: 2 },
+  ] },
+];
+
+const fxRoot = $('fx');
+fxRoot.innerHTML =
+  FX_ROWS.map((r) => `
+    <div class="fx-row" data-fx="${r.key}">
+      <label class="check fx-toggle" title="${r.hint}"><input type="checkbox" data-on><span>${r.label}</span></label>
+      <div class="fx-opts" hidden>
+        <div class="row"><span class="color"><input type="color" data-k="color"><input class="hex" data-k="hex" spellcheck="false" maxlength="7"></span>
+        ${r.dir ? `<select class="select fx-dir" data-k="angle" aria-label="Yön">${FX_ANGLES.map((d) => `<option value="${d.a}">${d.t}</option>`).join('')}</select>` : ''}</div>
+        ${r.fields.map((f) => `<label class="vec-range"><span>${f.label}</span><input type="range" data-k="${f.k}" min="${f.min}" max="${f.max}" step="${f.step}"><output data-o="${f.k}"></output></label>`).join('')}
+      </div>
+    </div>`).join('') +
+  `<div class="fx-shapes">
+    <h3>Şekil olarak ekle</h3>
+    <div class="row wrap">
+      <button type="button" class="btn small" id="fx-long" title="Şeklin arkasına 45° uzanan düz gölge (flat tarz)">Uzun gölge</button>
+      <button type="button" class="btn small" id="fx-gloss" title="Şeklin üst yarısına yarı saydam cam parıltısı">Parlak vurgu</button>
+    </div>
+    <label class="vec-range"><span>Uzun gölge uzunluğu</span><input type="range" id="fx-long-len" min="100" max="1200" step="20" value="600"><output id="fx-long-len-val">600</output></label>
+    <select class="select" id="fx-long-dir" aria-label="Uzun gölge yönü">${FX_ANGLES.map((d) => `<option value="${d.a}"${d.a === 45 ? ' selected' : ''}>${d.t}</option>`).join('')}</select>
+    <p class="muted small">Bu ikisi ayrı, düzenlenebilir şekiller olarak eklenir; rengini ve saydamlığını değiştirebilir ya da silebilirsin.</p>
+  </div>`;
+
+let fxState: Effects = {};
+function syncEffects() {
+  const n = editor.selection.length;
+  $('fx-empty').hidden = n > 0;
+  fxRoot.hidden = n === 0;
+  if (!n) return;
+  fxState = editor.readEffects();
+  for (const row of FX_ROWS) {
+    const el = fxRoot.querySelector<HTMLElement>(`[data-fx="${row.key}"]`)!;
+    const cur = fxState[row.key] as Record<string, number | string> | undefined;
+    const vals = (cur ?? FX_DEFAULTS[row.key]) as Record<string, number | string>;
+    el.querySelector<HTMLInputElement>('[data-on]')!.checked = !!cur;
+    el.querySelector<HTMLElement>('.fx-opts')!.hidden = !cur;
+    el.querySelector<HTMLInputElement>('[data-k="color"]')!.value = String(vals.color);
+    el.querySelector<HTMLInputElement>('[data-k="hex"]')!.value = String(vals.color).toUpperCase();
+    const dir = el.querySelector<HTMLSelectElement>('[data-k="angle"]');
+    if (dir) dir.value = String(vals.angle);
+    for (const f of row.fields) {
+      const input = el.querySelector<HTMLInputElement>(`[data-k="${f.k}"]`)!;
+      if (document.activeElement !== input) input.value = String(vals[f.k]);
+      el.querySelector(`[data-o="${f.k}"]`)!.textContent = f.pct ? `%${Math.round(Number(vals[f.k]) * 100)}` : String(vals[f.k]);
+    }
+  }
+}
+
+function fxFromUi(): Effects {
+  const out: Effects = {};
+  for (const row of FX_ROWS) {
+    const el = fxRoot.querySelector<HTMLElement>(`[data-fx="${row.key}"]`)!;
+    if (!el.querySelector<HTMLInputElement>('[data-on]')!.checked) continue;
+    const v: Record<string, number | string> = { ...FX_DEFAULTS[row.key], color: el.querySelector<HTMLInputElement>('[data-k="color"]')!.value };
+    const dir = el.querySelector<HTMLSelectElement>('[data-k="angle"]');
+    if (dir) v.angle = Number(dir.value);
+    for (const f of row.fields) v[f.k] = Number(el.querySelector<HTMLInputElement>(`[data-k="${f.k}"]`)!.value);
+    (out as Record<string, unknown>)[row.key] = v;
+  }
+  return out;
+}
+
+fxRoot.addEventListener('input', (e) => {
+  const t = e.target as HTMLElement;
+  if (!t.closest('.fx-row')) return;
+  if (t.matches('[data-k="hex"]')) return;
+  if (t.matches('input[type=range], input[type=color]')) editor.setEffects(fxFromUi(), false);
+});
+fxRoot.addEventListener('change', (e) => {
+  const t = e.target as HTMLInputElement;
+  const row = t.closest<HTMLElement>('.fx-row');
+  if (!row) return;
+  if (t.matches('[data-k="hex"]')) {
+    const v = t.value.trim().replace(/^#?/, '#');
+    if (/^#[0-9a-f]{6}$/i.test(v)) row.querySelector<HTMLInputElement>('[data-k="color"]')!.value = v.toLowerCase();
+  }
+  if (t.matches('[data-on]')) row.querySelector<HTMLElement>('.fx-opts')!.hidden = !t.checked;
+  editor.setEffects(fxFromUi(), true);
+});
+$<HTMLInputElement>('fx-long-len').addEventListener('input', (e) => { $('fx-long-len-val').textContent = (e.target as HTMLInputElement).value; });
+$('fx-long').addEventListener('click', () => {
+  if (!editor.selection.length) { toast('Önce bir şekil seç.'); return; }
+  const n = editor.longShadow({ length: Number($<HTMLInputElement>('fx-long-len').value), angle: Number($<HTMLSelectElement>('fx-long-dir').value), color: '#000000', opacity: 0.22 });
+  toast(n ? 'Uzun gölge eklendi. Rengini ve saydamlığını Katmanlar’dan seçip değiştirebilirsin.' : 'Uzun gölge için dolgulu bir şekil gerekli (çizgi ikonlarda çalışmaz).');
+});
+$('fx-gloss').addEventListener('click', () => {
+  if (!editor.selection.length) { toast('Önce bir şekil seç.'); return; }
+  const n = editor.gloss({ opacity: 0.28 });
+  toast(n ? 'Parlak vurgu eklendi.' : 'Parlak vurgu için dolgulu bir şekil gerekli.');
+});
+
 const bgFill = fillControl($('bg-fill'), (f, final) => editor.setBackground({ enabled: editor.background.enabled, fill: f }, final));
 
 // ---------------------------------------------------------------- text
@@ -431,6 +580,7 @@ function syncPanel() {
   opacity.disabled = !n;
 
   syncTextPanel();
+  syncEffects();
   bgOn.checked = editor.background.enabled;
   bgFill.set(editor.background.fill);
   $<HTMLButtonElement>('undo').disabled = !editor.canUndo;
@@ -458,6 +608,7 @@ function svgs() {
     bg: hasBackground() ? editor.toSVG('background') : null,
     bgBleed: hasBackground() ? editor.toSVG('background-bleed') : null,
     fg: editor.toSVG('foreground'),
+    fgPlain: editor.toSVG('foreground', { effects: false }),
   };
 }
 
@@ -2075,13 +2226,74 @@ const palHex = $<HTMLInputElement>('pal-hex');
 
 function renderPaletteDialog() {
   const p = activePalette();
-  palSelect.innerHTML = listPalettes().map((x) => `<option value="${x.id}"${x.id === p.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('');
+  const preset = isPreset(p.id);
+  const opt = (x: { id: string; name: string }) => `<option value="${x.id}"${x.id === p.id ? ' selected' : ''}>${esc(x.name)}</option>`;
+  palSelect.innerHTML = `<optgroup label="Paletlerim">${listPalettes().map(opt).join('')}</optgroup><optgroup label="Hazır paletler">${PRESETS.map(opt).join('')}</optgroup>`;
   palName.value = p.name;
+  palName.disabled = preset;
+  $('pal-preset-note').hidden = !preset;
+  $('pal-copy').hidden = !preset;
+  $<HTMLButtonElement>('pal-add').disabled = preset;
   $('pal-colors').innerHTML = p.colors.length
-    ? p.colors.map((c) => `<button type="button" class="sw big" data-c="${c}" style="--c:${c}" title="${c} rengini sil"><span>×</span></button>`).join('')
+    ? p.colors.map((c) => preset
+        ? `<span class="sw big" style="--c:${c}" title="${c}"></span>`
+        : `<button type="button" class="sw big" data-c="${c}" style="--c:${c}" title="${c} rengini sil"><span>×</span></button>`).join('')
     : '<p class="muted small">Bu palette henüz renk yok.</p>';
-  $<HTMLButtonElement>('pal-delete').disabled = listPalettes().length <= 1;
+  $<HTMLButtonElement>('pal-delete').disabled = preset || listPalettes().length <= 1;
+  renderGenerator();
 }
+
+// Palet üretici: ana renk + uyum + renk sayısı.
+const genBase = $<HTMLInputElement>('gen-base');
+const genHex = $<HTMLInputElement>('gen-hex');
+const genHarmony = $<HTMLSelectElement>('gen-harmony');
+const genCount = $<HTMLInputElement>('gen-count');
+genHarmony.innerHTML = HARMONIES.map((h) => `<option value="${h.id}">${h.label}</option>`).join('');
+genHarmony.value = 'analog';
+let genColors: string[] = [];
+function renderGenerator() {
+  genColors = generatePalette(genBase.value, genHarmony.value as Harmony, Number(genCount.value));
+  $('gen-count-val').textContent = genCount.value;
+  $('gen-preview').innerHTML = genColors.map((c) => `<span class="sw big" style="--c:${c}" title="${c}"></span>`).join('');
+}
+genBase.addEventListener('input', () => { genHex.value = genBase.value; renderGenerator(); });
+genHex.addEventListener('change', () => {
+  const v = genHex.value.trim().replace(/^#?/, '#');
+  if (/^#[0-9a-f]{6}$/i.test(v)) genBase.value = v.toLowerCase();
+  genHex.value = genBase.value;
+  renderGenerator();
+});
+genHarmony.addEventListener('change', renderGenerator);
+genCount.addEventListener('input', renderGenerator);
+$('gen-random').addEventListener('click', () => {
+  const h = Math.floor(Math.random() * 360);
+  const c = document.createElement('canvas').getContext('2d')!;
+  c.fillStyle = `hsl(${h} ${55 + Math.random() * 30}% ${40 + Math.random() * 20}%)`;
+  genBase.value = c.fillStyle as string;
+  genHex.value = genBase.value;
+  renderGenerator();
+});
+$('gen-save').addEventListener('click', () => {
+  const label = HARMONIES.find((h) => h.id === genHarmony.value)?.label.split(' (')[0] ?? 'Üretilen';
+  savePalette(`${label} ${genColors.length}`, genColors);
+  toast('Palet kaydedildi ve etkin yapıldı. Renk kutularının altında görünüyor.');
+});
+$('pal-copy').addEventListener('click', () => {
+  if (copyPalette(activePalette().id)) toast('Kopya Paletlerim’e eklendi; artık düzenleyebilirsin.');
+});
+
+// Arka plan için hazır geçişler.
+$('bg-presets').innerHTML = BG_GRADIENTS.map(
+  (g, i) => `<button type="button" class="bg-preset" data-i="${i}" title="${esc(g.name)}" style="--a:${g.colors[0]};--b:${g.colors[1]}"></button>`,
+).join('');
+$('bg-presets').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-i]');
+  if (!b) return;
+  const g = BG_GRADIENTS[Number(b.dataset.i)];
+  const cur = editor.background.fill;
+  const angle = cur.type === 'linear' ? cur.angle : 90;
+  editor.setBackground({ enabled: true, fill: { type: 'linear', color: g.colors[0], color2: g.colors[1], angle } });
+});
 function openPalettes() {
   renderPaletteDialog();
   paletteDialog.showModal();
@@ -2118,6 +2330,7 @@ editor.onSelect = () => { syncPanel(); syncReference(); };
 editor.onTool = () => { syncTool(); syncTextPanel(); };
 editor.onView = () => {
   zoomLabel.textContent = `${Math.round(paper.view.zoom * 100)}%`;
+  editor.refreshFx();
   if (editing) styleTextEditor().catch((err) => toast(err.message));
 };
 editor.onBeforeHistory = () => { if (editing) cancelText(); };
