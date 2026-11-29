@@ -193,7 +193,13 @@ export function drawFeatureGraphic(imgs: IconImages, name: string, color: string
   }
   const icon = 280;
   const x = 110;
+  // Hafif gölge: ikon, aynı renkteki zeminden ayrılsın.
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+  ctx.shadowBlur = 36;
+  ctx.shadowOffsetY = 12;
   ctx.drawImage(drawFull(imgs, icon, 'squircle', color), x, (H - icon) / 2);
+  ctx.restore();
   ctx.fillStyle = isLight(color) ? '#111111' : '#ffffff';
   ctx.textBaseline = 'middle';
   let size = 72;
