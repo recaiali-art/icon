@@ -32,6 +32,7 @@ describe('vektöre çevir', () => {
     expect(r.svg).toContain('fill="#387497"');
     expect(r.svg).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 64 64"/);
     expect(r.svg).toMatch(/<path fill="#387497" d="M [\d.]+ [\d.]+ /);
+    expect(r.svg).not.toContain('NaN');
   });
 
   it('çok renk modunda zemini atar, kareyi kendi rengiyle tutar', () => {
@@ -42,8 +43,13 @@ describe('vektöre çevir', () => {
   });
 
   it('zemin atılmazsa beyaz zemin de şekil olur', () => {
-    const r = traceToSvg(square(64, 64, 16, 48, 16, 48, [220, 30, 40]), { ...DEFAULTS, mode: 'color', colors: 2, removeBg: false });
-    expect(r.shapes).toBe(2);
+    const img = () => square(64, 64, 16, 48, 16, 48, [220, 30, 40]);
+    const keep = traceToSvg(img(), { ...DEFAULTS, mode: 'color', colors: 2, removeBg: false });
+    const drop = traceToSvg(img(), { ...DEFAULTS, mode: 'color', colors: 2, removeBg: true });
+    console.log('renkler:', keep.svg.match(/fill="#[0-9a-f]+"/g), '| zemin atılınca:', drop.svg.match(/fill="#[0-9a-f]+"/g));
+    expect(keep.shapes).toBeGreaterThan(drop.shapes);
+    expect(keep.svg).toContain('fill="#ffffff"');
+    expect(keep.svg).not.toContain('NaN');
   });
 
   it('boş resimde şekil çıkarmaz', () => {

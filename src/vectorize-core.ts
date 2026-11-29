@@ -93,6 +93,12 @@ function tracerOptions(o: TraceOptions, img: Img) {
     layering: 0,
     blurradius: 0,
     blurdelta: 20,
+    // Yol yazımı için gerekenler (kütüphane bunları yalnızca izlemede varsayılanla doldurur).
+    scale: 1,
+    linefilter: false,
+    desc: false,
+    lcpr: 0,
+    qcpr: 0,
   };
 }
 
