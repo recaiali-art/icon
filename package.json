@@ -68,5 +68,8 @@
       "shortcutName": "İCON",
       "language": "1055"
     }
+  },
+  "dependencies": {
+    "paperjs-offset": "^2.2.2"
   }
 }

@@ -231,6 +231,13 @@
             <span class="color"><input id="s-color" type="color" /><input id="s-hex" class="hex" spellcheck="false" maxlength="7" /></span>
             <label class="num small"><span>K</span><input id="s-width" type="number" min="0" /></label>
           </div>
+          <div class="stroke-style" id="stroke-style">
+            <div class="ss-row"><span>Stil</span><div class="seg" id="s-dash"><button type="button" data-v="solid">Düz</button><button type="button" data-v="dash">Kesik</button><button type="button" data-v="dot">Noktalı</button></div></div>
+            <div class="ss-row"><span>Uç</span><div class="seg" id="s-cap"><button type="button" data-v="round">Yuvarlak</button><button type="button" data-v="butt">Düz</button><button type="button" data-v="square">Kare</button></div></div>
+            <div class="ss-row"><span>Köşe</span><div class="seg" id="s-join"><button type="button" data-v="round">Yuvarlak</button><button type="button" data-v="miter">Sivri</button><button type="button" data-v="bevel">Kesik</button></div></div>
+            <div class="ss-row" id="s-arrow-row"><span>Ok başı</span><div class="seg" id="s-arrow"><button type="button" data-v="none">Yok</button><button type="button" data-v="end">Sonda</button><button type="button" data-v="both">İki uçta</button></div></div>
+            <button type="button" class="btn small" id="s-outline" title="Konturu dolgulu bir şekle çevirir; noktaları düzenlenir, her platformda aynı görünür">Çizgiyi şekle çevir</button>
+          </div>
         </section>
 
         <section class="block" data-show="sel" data-sec="renk">
@@ -277,14 +284,51 @@
             <button type="button" data-cmd="group" title="Grupla (Ctrl+G)"><i data-icon="group"></i>Grupla</button>
             <button type="button" data-cmd="ungroup" title="Grubu çöz (Ctrl+Shift+G)"><i data-icon="ungroup"></i>Grubu çöz</button>
           </div>
+          <h2>Dairesel çoğalt</h2>
+          <div class="grid2">
+            <label class="num"><span>Kopya</span><input id="r-count" type="number" min="2" max="48" value="8" aria-label="Kopya sayısı" /></label>
+            <select id="r-around" class="select" aria-label="Dönme merkezi"><option value="canvas">Tuvalin ortası</option><option value="self">Şeklin ortası</option></select>
+          </div>
+          <button type="button" class="btn small" id="r-go" title="Seçimi merkez etrafında eşit aralıklarla kopyalar ve gruplar">Dairesel çoğalt</button>
           <button type="button" class="btn danger wide-del" data-cmd="delete" title="Sil (Delete)"><i data-icon="trash"></i>Şekli sil</button>
         </section>
 
-        <section class="block" data-show="shapetool" data-sec="duzen">
-          <h2>Şekil araçları</h2>
-          <div class="grid2">
-            <label class="num"><span>Köşe</span><input id="d-radius" type="number" min="0" title="Yeni dikdörtgenlerin köşe yuvarlaklığı" /></label>
-            <label class="num"><span>Kenar</span><input id="d-sides" type="number" min="3" max="64" title="Çokgenlerde kenar, yıldızlarda uç sayısı" /></label>
+        <section class="block shape-block" id="shape-block" data-show="shapetool" data-sec="boyut">
+          <h2>Şekil <small id="shape-scope">yeni şekiller</small></h2>
+          <div class="sg" data-kind="rect">
+            <div class="grid2">
+              <label class="num"><span>Köşe</span><input id="d-radius" type="number" min="0" title="Köşe yuvarlaklığı" /></label>
+              <label class="check"><input id="d-split" type="checkbox" /><span>Köşeler ayrı</span></label>
+            </div>
+            <div class="grid2" id="d-corners" hidden>
+              <label class="num"><span>↖</span><input data-corner="0" type="number" min="0" title="Sol üst köşe" aria-label="Sol üst köşe" /></label>
+              <label class="num"><span>↗</span><input data-corner="1" type="number" min="0" title="Sağ üst köşe" aria-label="Sağ üst köşe" /></label>
+              <label class="num"><span>↙</span><input data-corner="3" type="number" min="0" title="Sol alt köşe" aria-label="Sol alt köşe" /></label>
+              <label class="num"><span>↘</span><input data-corner="2" type="number" min="0" title="Sağ alt köşe" aria-label="Sağ alt köşe" /></label>
+            </div>
+          </div>
+          <div class="sg" data-kind="polygon">
+            <div class="grid2">
+              <label class="num"><span>Kenar</span><input id="d-sides" type="number" min="3" max="64" title="Kenar sayısı" /></label>
+              <label class="num"><span>Köşe</span><input id="d-poly-round" type="number" min="0" title="Köşe yuvarlaklığı" /></label>
+            </div>
+          </div>
+          <div class="sg" data-kind="star">
+            <div class="grid2">
+              <label class="num"><span>Uç</span><input id="d-points" type="number" min="3" max="64" title="Uç sayısı" /></label>
+              <label class="num"><span>Yuvarlak</span><input id="d-star-round" type="number" min="0" title="Uçların yuvarlaklığı" /></label>
+            </div>
+            <label class="vec-range"><span>Sivrilik</span><input type="range" id="d-inner" min="5" max="95" step="1" aria-label="Sivrilik" /><output id="d-inner-val"></output></label>
+          </div>
+          <div class="sg" data-kind="ellipse">
+            <div class="seg four" id="d-emode">
+              <button type="button" data-v="full">Tam</button><button type="button" data-v="arc">Yay</button><button type="button" data-v="slice">Dilim</button><button type="button" data-v="ring">Halka</button>
+            </div>
+            <label class="vec-range" id="d-angle-row"><span>Açı</span><input type="range" id="d-angle" min="10" max="360" step="5" aria-label="Açı" /><output id="d-angle-val"></output></label>
+            <label class="vec-range" id="d-ring-row"><span>Halka kalınlığı</span><input type="range" id="d-ring" min="5" max="95" step="1" aria-label="Halka kalınlığı" /><output id="d-ring-val"></output></label>
+          </div>
+          <div class="sg" data-kind="preset">
+            <div class="preset-grid" id="d-presets" role="group" aria-label="Hazır şekiller"></div>
           </div>
         </section>
 

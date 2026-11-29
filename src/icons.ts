@@ -5,6 +5,7 @@ const P: Record<string, string> = {
   rect: '<rect x="4" y="5" width="16" height="14"/>',
   ellipse: '<circle cx="12" cy="12" r="8"/>',
   polygon: '<path d="M12 3.5l7.4 4.25v8.5L12 20.5l-7.4-4.25v-8.5z"/>',
+  preset: '<path d="M12 20s-7-4.4-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.6 12 20 12 20z"/>',
   star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.8l-5.3 2.8 1.1-5.8-4.3-4.1 5.9-.8z"/>',
   line: '<path d="M5 19L19 5"/>',
   pen: '<path d="M12 3l5.5 9L12 21l-5.5-9z"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 3v7.4"/>',

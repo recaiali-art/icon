@@ -1,6 +1,11 @@
 # Değişiklikler
 
 ## 2026-11-29
+- Canlı şekiller: kare, daire, çokgen ve yıldızın ayarları çizdikten sonra da değişiyor (Boyut sekmesi → Şekil). Boyutlandırınca köşe yuvarlaklığı bozulmuyor.
+- Kare: köşeler tek tek yuvarlatılabiliyor. Çokgen: köşe yuvarlatma. Yıldız: sivrilik ve yuvarlak uçlar. Daire: yay, dilim ve halka.
+- Yeni "Şekil" aracı (H): kalp, ok, konuşma balonu, damla, hilal, artı, çarpı, spiral.
+- Kontur: düz, kesik ya da noktalı stil; yuvarlak, düz ya da kare uç; köşe birleşimi; çizgilere ok başı (sonda ya da iki uçta); "Çizgiyi şekle çevir".
+- Dairesel çoğalt (Düzen sekmesi): seçimi tuvalin ya da şeklin ortası etrafında istediğin sayıda kopyalar.
 - Yatay tablette de seçili şeklin ayarları Renk, Boyut, Efekt ve Düzen sekmelerinde; sekmeler simgeli ve büyük.
 - Boyut ve Düzen düğmeleri yenilendi: simgeli, yazılı, aynı boyutta kutucuklar; sayı kutularında ▲▼ düğmeleri, oranı koruyan zincir düğmesi, ayrı kırmızı "Şekli sil".
 - Sol şeridin altında Projeler, Kitaplık, Yardım ve Ayarlar. Yardım ve Ayarlar üst çubuktan buraya taşındı.
