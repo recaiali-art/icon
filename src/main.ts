@@ -2117,6 +2117,7 @@ function openProjects() {
   projectsDialog.showModal();
 }
 $('project-chip').addEventListener('click', openProjects);
+$('brand-btn').addEventListener('click', openProjects);
 
 let pendingDelete = '';
 projectsList.addEventListener('click', (e) => {
