@@ -77,6 +77,23 @@ export function borderColor(img: Img): Rgba {
   return best.c;
 }
 
+/** Her palet rengine düşen piksel sayısı (izleyicinin kullandığı en yakın renk kuralıyla). */
+function pixelCounts(img: Img, palette: Rgba[]): number[] {
+  const counts = new Array(palette.length).fill(0);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    let best = 0;
+    let bestD = Infinity;
+    for (let k = 0; k < palette.length; k++) {
+      const p = palette[k];
+      const cd = Math.abs(p.r - d[i]) + Math.abs(p.g - d[i + 1]) + Math.abs(p.b - d[i + 2]) + Math.abs(p.a - d[i + 3]);
+      if (cd < bestD) { bestD = cd; best = k; }
+    }
+    counts[best]++;
+  }
+  return counts;
+}
+
 /** Ayrıntı ayarı: az ayrıntı = daha düz çizgiler ve daha az küçük leke. */
 function tracerOptions(o: TraceOptions, img: Img) {
   const t = Math.max(0, Math.min(100, o.detail)) / 100;
@@ -107,9 +124,11 @@ export function traceToSvg(img: Img, o: TraceOptions): TraceResult {
   const base = tracerOptions(o, img);
   let td: { layers: { isholepath: boolean }[][]; palette: Rgba[]; width: number; height: number };
   const fills: (string | null)[] = [];
+  let traced: Img = img;
 
   if (o.mode === 'mono') {
     const bin = binarize(img, o.threshold, o.invert);
+    traced = bin;
     td = ImageTracer.imagedataToTracedata(bin, {
       ...base,
       colorsampling: 0,
@@ -122,7 +141,8 @@ export function traceToSvg(img: Img, o: TraceOptions): TraceResult {
     td = ImageTracer.imagedataToTracedata(img, {
       ...base,
       colorsampling: 2,
-      numberofcolors: Math.max(2, Math.min(16, Math.round(o.colors))) + 1, // +1: zemin için
+      // Fazla küme: JPG gürültüsü ve zemin tonları kümeleri harcamasın; sonra yakın renkler birleşir.
+      numberofcolors: Math.min(36, Math.max(2, Math.round(o.colors)) * 2 + 4),
       colorquantcycles: 3,
       mincolorratio: 0,
       blurradius: 1,
@@ -137,19 +157,17 @@ export function traceToSvg(img: Img, o: TraceOptions): TraceResult {
   // Neredeyse aynı tonlar (ör. #fefefe ve #ffffff) tek şekilde birleşir: renk başına bir şekil.
   const groups: { fill: string; rgb: Rgba; ds: string[]; area: number }[] = [];
   const toRgb = (h: string): Rgba => ({ r: parseInt(h.slice(1, 3), 16), g: parseInt(h.slice(3, 5), 16), b: parseInt(h.slice(5, 7), 16), a: 255 });
+  const counts = pixelCounts(traced, td.palette);
   td.layers.forEach((layer, l) => {
     const fill = fills[l];
     if (!fill) return;
     const ds: string[] = [];
-    let area = 0;
+    const area = counts[l] ?? 0;
     layer.forEach((path, p) => {
       if (path.isholepath) return;
       const str: string = ImageTracer.svgpathstring(td, l, p, base);
       const m = / d="([^"]*)"/.exec(str);
-      if (m && m[1].trim()) {
-        ds.push(m[1].trim());
-        area += m[1].length;
-      }
+      if (m && m[1].trim()) ds.push(m[1].trim());
     });
     if (!ds.length) return;
     const rgb = toRgb(fill);
@@ -161,6 +179,19 @@ export function traceToSvg(img: Img, o: TraceOptions): TraceResult {
       g.area += area;
     } else groups.push({ fill, rgb, ds, area });
   });
+  // Çok renk modunda istenen renk sayısına in: en küçük grup, rengi en yakın gruba katılır.
+  // Ayrıca resmin %0,6'sından küçük renkler (kenar yumuşatma artıkları) ayrı şekil olmaz.
+  const limit = o.mode === 'color' ? Math.max(1, Math.round(o.colors)) : 1;
+  const tiny = traced.width * traced.height * 0.006;
+  const smallest = () => groups.reduce((m, g) => (g.area < m.area ? g : m), groups[0]);
+  while (groups.length > 1 && (groups.length > limit || smallest().area < tiny)) {
+    groups.sort((x, y) => x.area - y.area);
+    const small = groups.shift()!;
+    let near = groups[0];
+    for (const g of groups) if (dist(g.rgb, small.rgb) < dist(near.rgb, small.rgb)) near = g;
+    near.ds.push(...small.ds);
+    near.area += small.area;
+  }
   const shapes = groups.length;
   const parts = groups.reduce((n, g) => n + g.ds.length, 0);
   const body = groups.map((g) => `<path fill="${g.fill}" d="${g.ds.join(' ')}"/>`).join('');
