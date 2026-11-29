@@ -16,7 +16,7 @@ import { DEFAULTS as VEC_DEFAULTS, type Img, type TraceOptions, type TraceResult
 import { activePalette, addColor, BG_GRADIENTS, copyPalette, createPalette, deletePalette, generatePalette, HARMONIES, isPreset, listPalettes, MAX_COLORS, onPalettesChange, PRESETS, removeColor, renamePalette, savePalette, setActivePalette, type Harmony } from './palettes';
 import { colorsInSvg, initColorPicker } from './colorpicker';
 import { dropSlot, slotToStackIndex, SWIPE_WIDTH, swipeOffset, swipeSettles } from './layerlist';
-import { addCustomFont, allFonts, fontInfo, loadFont, nearestWeight, WEIGHT_NAMES, type TextSpec } from './text';
+import { addCustomFont, allFonts, FONT_CATEGORIES, fontInfo, loadFont, nearestWeight, removeCustomFont, restoreCustomFonts, WEIGHT_NAMES, type FontCategory, type TextSpec } from './text';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -321,7 +321,8 @@ const bgFill = fillControl($('bg-fill'), (f, final) => editor.setBackground({ en
 
 const textEl = $('text-edit');
 const textBlock = $('text-block');
-const tFont = $<HTMLSelectElement>('t-font');
+const tFont = $<HTMLButtonElement>('t-font');
+const fontPicker = $('font-picker');
 const tWeight = $<HTMLSelectElement>('t-weight');
 const tSize = $<HTMLInputElement>('t-size');
 const tSpacing = $<HTMLInputElement>('t-spacing');
@@ -345,14 +346,16 @@ function syncTextPanel() {
   if (!show) return;
   const spec = currentTextSpec();
   $('text-scope').textContent = editing ? 'düzenleniyor' : selectedText().length ? 'seçim' : 'yeni metin';
-  // Options are built as nodes, never HTML: an uploaded font's name is untrusted text.
-  const fonts = allFonts();
-  const fontKey = fonts.map((f) => f.id).join('|');
-  if (tFont.dataset.key !== fontKey) {
-    tFont.replaceChildren(...fonts.map((f) => new Option(f.name, f.id)));
-    tFont.dataset.key = fontKey;
+  const info = fontInfo(spec.font);
+  $('t-font-name').textContent = info?.name ?? 'Yazı tipi';
+  showFontFace($('t-font-name'), spec.font);
+  if (!fontPicker.hidden) {
+    $('font-list').querySelectorAll<HTMLElement>('.font-row').forEach((r) => {
+      const on = r.dataset.id === spec.font;
+      r.classList.toggle('on', on);
+      r.setAttribute('aria-selected', String(on));
+    });
   }
-  tFont.value = spec.font;
   const weights = fontInfo(spec.font)?.weights ?? [400];
   const weightKey = weights.join('|');
   if (tWeight.dataset.key !== weightKey) {
@@ -475,7 +478,95 @@ function setText(patch: Partial<TextSpec>) {
   syncTextPanel();
 }
 
-tFont.addEventListener('change', () => setText({ font: tFont.value }));
+// ---------------------------------------------------------------- yazı tipi seçici
+
+let fontCat: FontCategory | 'tumu' = 'tumu';
+
+/** Bir yazı tipini yükleyip öğenin kendi harfleriyle görünmesini sağlar (önizleme). */
+function showFontFace(el: HTMLElement, id: string) {
+  const w = nearestWeight(id, 400);
+  el.style.fontFamily = '';
+  el.dataset.font = id;
+  loadFont(id, w).then(({ family }) => {
+    if (el.dataset.font === id) { el.style.fontFamily = `"${family}", var(--sans)`; el.style.fontWeight = String(w); }
+  }, () => {});
+}
+
+function renderFontCats() {
+  const cats: { id: FontCategory | 'tumu'; name: string }[] = [{ id: 'tumu', name: 'Tümü' }];
+  const present = new Set(allFonts().map((f) => f.category));
+  for (const c of FONT_CATEGORIES) if (present.has(c.id)) cats.push(c);
+  if (!cats.some((c) => c.id === fontCat)) fontCat = 'tumu';
+  $('font-cats').replaceChildren(...cats.map((c) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = c.name;
+    b.classList.toggle('on', c.id === fontCat);
+    b.setAttribute('aria-pressed', String(c.id === fontCat));
+    b.addEventListener('click', () => { fontCat = c.id; renderFontCats(); renderFontList(); });
+    return b;
+  }));
+}
+
+function renderFontList() {
+  const spec = currentTextSpec();
+  // Önizleme metni: yazdığın metnin ilk satırı; boşsa Türkçe harfli bir örnek.
+  const sample = (editing ? textEl.innerText : spec.content).split('\n')[0].trim().slice(0, 22) || 'Şekil İğne Çığ';
+  const list = allFonts().filter((f) => fontCat === 'tumu' || f.category === fontCat);
+  // Satırlar düğüm olarak kurulur, HTML olarak değil: yüklenen yazı tipinin adı güvenilmez metindir.
+  $('font-list').replaceChildren(...list.map((f) => {
+    const row = document.createElement('div');
+    row.className = 'font-row';
+    row.setAttribute('role', 'option');
+    row.tabIndex = 0;
+    row.dataset.id = f.id;
+    row.classList.toggle('on', f.id === spec.font);
+    row.setAttribute('aria-selected', String(f.id === spec.font));
+    const left = document.createElement('div');
+    left.style.minWidth = '0';
+    const fs = document.createElement('div');
+    fs.className = 'fs';
+    fs.textContent = sample;
+    showFontFace(fs, f.id);
+    const fn = document.createElement('div');
+    fn.className = 'fn';
+    fn.textContent = `${f.name} · ${FONT_CATEGORIES.find((c) => c.id === f.category)?.name ?? ''}`;
+    left.append(fs, fn);
+    row.append(left);
+    if (f.category === 'yuklenen') {
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'fx-del';
+      del.textContent = 'Kaldır';
+      del.title = 'Bu yazı tipini cihazdan kaldır. Onunla yazılmış metinler şekil olarak kalır.';
+      del.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        await removeCustomFont(f.id);
+        if (currentTextSpec().font === f.id) setText({ font: 'inter' });
+        renderFontCats();
+        renderFontList();
+      });
+      row.append(del);
+    }
+    const choose = () => setText({ font: f.id });
+    row.addEventListener('click', choose);
+    row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); } });
+    return row;
+  }));
+}
+
+function toggleFontPicker(open = fontPicker.hidden) {
+  fontPicker.hidden = !open;
+  tFont.setAttribute('aria-expanded', String(open));
+  if (open) {
+    renderFontCats();
+    renderFontList();
+    fontPicker.querySelector<HTMLElement>('.font-row.on')?.scrollIntoView({ block: 'nearest' });
+  }
+}
+
+tFont.addEventListener('click', () => toggleFontPicker());
+restoreCustomFonts().then((n) => { if (n) syncTextPanel(); });
 tWeight.addEventListener('change', () => setText({ weight: Number(tWeight.value) }));
 tSize.addEventListener('change', () => setText({ size: Math.max(8, Number(tSize.value) || 8) }));
 tSpacing.addEventListener('change', () => setText({ spacing: Number(tSpacing.value) || 0 }));
@@ -492,7 +583,7 @@ $<HTMLInputElement>('t-upload').addEventListener('change', async (e) => {
   try {
     const id = await addCustomFont(file);
     setText({ font: id, weight: fontInfo(id)!.weights[0] });
-    toast(`${fontInfo(id)!.name.replace(' (yüklendi)', '')} eklendi. Sayfa yenilenirse bu metni düzenlemek için yeniden yükle.`);
+    toast(`${fontInfo(id)!.name.replace(' (yüklendi)', '')} eklendi. Bu cihazda saklanır, "Yüklediklerim" türünde bulunur.`);
   } catch {
     toast('Yazı tipi okunamadı. .ttf, .otf veya .woff kullan.');
   }

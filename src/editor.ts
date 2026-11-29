@@ -1044,10 +1044,10 @@ export class Editor {
     }
     spec = { ...spec, weight: nearestWeight(spec.font, spec.weight) };
     const version = this.docVersion;
-    const { font } = await loadFont(spec.font, spec.weight);
+    const { fonts } = await loadFont(spec.font, spec.weight);
     // The document changed while the font loaded (undo, delete, new): drop this write.
     if (version !== this.docVersion || (item && !item.parent)) return null;
-    const d = textPathData(font, spec);
+    const d = textPathData(fonts, spec);
     if (!item || !item.parent) {
       this.content.activate();
       item = new paper.CompoundPath({ applyMatrix: false });
