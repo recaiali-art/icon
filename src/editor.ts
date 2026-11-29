@@ -385,7 +385,7 @@ export class Editor {
   private load(snap: string) {
     const d = JSON.parse(snap);
     // Validate before touching anything, so a bad snapshot leaves the document as it was.
-    if (d?.v !== 1 || !d.background?.fill || !Array.isArray(d.content)) throw new Error('Unrecognised document');
+    if (d?.v !== 1 || !d.background?.fill || !Array.isArray(d.content)) throw new Error('Tanınmayan belge');
     const scratch = new paper.Layer({ insert: false });
     scratch.importJSON(d.content);
     this.editingHidden = null;
@@ -1515,7 +1515,7 @@ export class Editor {
    */
   private parseSvg(svg: string): paper.Item {
     let item = paper.project.importSVG(cleanSvgForImport(svg), { expandShapes: true, insert: false }) as paper.Item | null;
-    if (!item) throw new Error('Could not read that SVG.');
+    if (!item) throw new Error('Bu SVG okunamadı.');
     // data-* attributes become item.data, which the editor uses for its own state (text, fills).
     for (const it of [item, ...item.getItems({})]) it.data = {};
     // Paper wraps the viewBox in a clip rectangle; drop it so ungrouping behaves.
@@ -1535,7 +1535,7 @@ export class Editor {
       item = only;
     }
     const b = item.bounds;
-    if (!b.width && !b.height) throw new Error('That SVG has nothing to import.');
+    if (!b.width && !b.height) throw new Error('Bu SVG’de içe aktarılacak bir şey yok.');
     return item;
   }
 
@@ -1579,7 +1579,7 @@ export class Editor {
     const SVGNS = 'http://www.w3.org/2000/svg';
     const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
     const root = doc.documentElement;
-    if (root.localName !== 'svg') throw new Error('That is not an SVG drawing.');
+    if (root.localName !== 'svg') throw new Error('Bu bir SVG çizimi değil.');
     // Units like "512px" count; percentages and missing sizes fall back to the artboard size.
     const len = (v: string | null) => (v && !v.trim().endsWith('%') && parseFloat(v) > 0 ? parseFloat(v) : ART);
     const vbAttr = root.getAttribute('viewBox')?.trim().split(/[\s,]+/).map(Number);
@@ -1615,7 +1615,7 @@ export class Editor {
 
     // Parse first: if this throws, nothing on the artboard has changed.
     let item: paper.Item | null = wrap.children.length ? this.parseSvg(out) : null;
-    if (!item && !bg) throw new Error('The drawing had nothing that could be placed.');
+    if (!item && !bg) throw new Error('Çizimde yerleştirilebilecek bir şey yoktu.');
 
     this.finishPen();
     if (mode === 'replace') {

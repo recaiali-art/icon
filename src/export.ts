@@ -51,34 +51,36 @@ function iosContents(variants: boolean) {
 }
 
 export function slug(name: string) {
-  return name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'app';
+  // Türkçe harfler okunur kalsın: "Çiçek Bahçesi" -> "cicek-bahcesi".
+  const tr: Record<string, string> = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' };
+  return name.trim().replace(/İ/g, 'i').toLowerCase().replace(/[çğıöşü]/g, (c) => tr[c] ?? c).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'app';
 }
 
 function readme(o: ExportOptions) {
-  const lines = [`${o.name} icons, made with iconprism`, ''];
+  const lines = [`${o.name} ikonları, İCON ile yapıldı`, ''];
   if (o.ios)
     lines.push(
       'iOS',
-      '  Replace your project\'s AppIcon.appiconset with ios/AppIcon.appiconset.',
-      '  Xcode 14 or later builds every size from the single 1024 px image.',
+      '  Projendeki AppIcon.appiconset klasörünü ios/AppIcon.appiconset ile değiştir.',
+      '  Xcode 14 ve sonrası tüm boyutları tek 1024 px resimden üretir.',
       '  Flutter: ios/Runner/Assets.xcassets/AppIcon.appiconset',
       '',
     );
   if (o.android)
     lines.push(
       'Android',
-      '  Copy the folders in android/res into app/src/main/res (merge, overwrite).',
+      '  android/res içindeki klasörleri app/src/main/res içine kopyala (birleştir, üzerine yaz).',
       '  Flutter: android/app/src/main/res',
-      '  Upload android/play-store-512.png as the Play Store icon.',
-      '  Themed icons (Android 13+) tint the shape of ic_launcher_monochrome, so a',
-      '  large solid shape in the foreground shows as a solid block when themed.',
+      '  Play Store ikonu olarak android/play-store-512.png dosyasını yükle.',
+      '  Temalı ikonlar (Android 13+) ic_launcher_monochrome şeklini renklendirir; bu yüzden',
+      '  ön plandaki büyük düz bir şekil, temalı görünümde düz bir blok olarak görünür.',
       '',
     );
   if (o.web)
     lines.push(
       'Web',
-      '  Put the files in web/ at your site root and paste head-snippet.html into <head>.',
-      '  manifest.webmanifest lists the PWA icons, including a maskable one.',
+      '  web/ içindeki dosyaları sitenin kök klasörüne koy, head-snippet.html içeriğini <head> içine yapıştır.',
+      '  manifest.webmanifest, maskelenebilir olan dahil PWA ikonlarını listeler.',
       '',
     );
   return lines.join('\n');

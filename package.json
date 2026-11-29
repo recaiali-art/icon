@@ -2,16 +2,19 @@
   "name": "iconprism",
   "version": "0.1.0",
   "private": true,
-  "description": "Draw an app icon with simple vector tools, then export every iOS, Android and web size in one ZIP.",
+  "description": "İCON: uygulama ikonu düzenleyici (iconprism tabanlı)",
   "license": "MIT",
   "type": "module",
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "app": "vite build && electron .",
+    "dist": "vite build && electron-builder --win"
   },
-  "dependencies": {
+  "devDependencies": {
     "@fontsource/anton": "^5.3.0",
     "@fontsource/archivo-black": "^5.3.0",
     "@fontsource/bebas-neue": "^5.3.0",
@@ -26,15 +29,43 @@
     "@fontsource/righteous": "^5.3.0",
     "@fontsource/space-grotesk": "^5.3.0",
     "@phosphor-icons/core": "^2.1.1",
+    "@types/opentype.js": "^1.3.10",
+    "electron": "^39.2.0",
+    "electron-builder": "^26.0.12",
+    "happy-dom": "^21.0.4",
     "jszip": "^3.10.2",
     "opentype.js": "^2.0.0",
-    "paper": "^0.16.0"
-  },
-  "devDependencies": {
-    "@types/opentype.js": "^1.3.10",
-    "happy-dom": "^21.0.4",
+    "paper": "^0.16.0",
     "typescript": "^5.9.3",
     "vite": "^8.3.5",
     "vitest": "^3.2.7"
+  },
+  "build": {
+    "appId": "tr.icon.editor",
+    "productName": "İCON",
+    "executableName": "ICON",
+    "artifactName": "ICON-Kurulum-${version}.${ext}",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "İCON",
+      "language": "1055"
+    }
   }
 }

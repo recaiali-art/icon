@@ -8,20 +8,21 @@ import { CATEGORIES, loadCatalog, loadWeight, searchIcons, WEIGHTS, withColor, t
 import { drawAdaptive, drawFull, loadImages, type IconImages } from './render';
 import { deviceHtml, type DeviceView, type PreviewImages } from './devices';
 import { hydrateIcons, icon } from './icons';
+import { trLabel } from './tr-names';
 import { addCustomFont, allFonts, fontInfo, loadFont, nearestWeight, WEIGHT_NAMES, type TextSpec } from './text';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
 const TOOLS: { id: ToolName; label: string; key: string; desc: string; hint: string }[] = [
-  { id: 'select', label: 'Select', key: 'V', desc: 'Pick, move and resize shapes.', hint: 'Click to select, Shift to add. Drag handles to resize. Double-click a shape to edit its points.' },
-  { id: 'node', label: 'Edit points', key: 'A', desc: 'Drag points and curves to reshape a shape.', hint: 'Drag points and handles. Click an edge to add a point. Double-click a point for curve or corner. ⌫ deletes points.' },
-  { id: 'rect', label: 'Rectangle', key: 'R', desc: 'Draw squares and rectangles.', hint: 'Drag to draw. Shift for a square, Alt from the centre. Set corner radius in Shape tools.' },
-  { id: 'ellipse', label: 'Ellipse', key: 'O', desc: 'Draw circles and ovals.', hint: 'Drag to draw. Shift for a circle, Alt from the centre.' },
-  { id: 'polygon', label: 'Polygon', key: 'Y', desc: 'Draw triangles, hexagons and more.', hint: 'Drag out from the centre. Set the number of sides in Shape tools.' },
-  { id: 'star', label: 'Star', key: 'S', desc: 'Draw stars with any number of points.', hint: 'Drag out from the centre. Set the number of points in Shape tools.' },
-  { id: 'line', label: 'Line', key: 'L', desc: 'Draw straight lines.', hint: 'Drag to draw. Shift snaps to 45°. Uses the stroke colour and width.' },
-  { id: 'pen', label: 'Pen', key: 'P', desc: 'Draw your own shape, point by point.', hint: 'Click for corners, drag for curves. Click the first point to close, Enter to finish.' },
-  { id: 'text', label: 'Text', key: 'T', desc: 'Type words in real fonts.', hint: 'Click to type. Enter finishes, Shift+Enter adds a line, Esc cancels. Double-click text to edit it.' },
+  { id: 'select', label: 'Seç', key: 'V', desc: 'Şekilleri seç, taşı ve boyutlandır.', hint: 'Seçmek için tıkla, eklemek için Shift. Boyutlandırmak için tutamaçları sürükle. Noktalarını düzenlemek için şekle çift tıkla.' },
+  { id: 'node', label: 'Nokta düzenle', key: 'A', desc: 'Şekli değiştirmek için nokta ve eğrileri sürükle.', hint: 'Noktaları ve tutamaçları sürükle. Nokta eklemek için kenara tıkla. Eğri/köşe için noktaya çift tıkla. Delete noktaları siler.' },
+  { id: 'rect', label: 'Dikdörtgen', key: 'R', desc: 'Kare ve dikdörtgen çiz.', hint: 'Çizmek için sürükle. Kare için Shift, merkezden için Alt. Köşe yuvarlaklığını Şekil araçları’ndan ayarla.' },
+  { id: 'ellipse', label: 'Elips', key: 'O', desc: 'Daire ve oval çiz.', hint: 'Çizmek için sürükle. Daire için Shift, merkezden için Alt.' },
+  { id: 'polygon', label: 'Çokgen', key: 'Y', desc: 'Üçgen, altıgen ve daha fazlasını çiz.', hint: 'Merkezden dışa doğru sürükle. Kenar sayısını Şekil araçları’ndan ayarla.' },
+  { id: 'star', label: 'Yıldız', key: 'S', desc: 'İstediğin sayıda uçlu yıldız çiz.', hint: 'Merkezden dışa doğru sürükle. Uç sayısını Şekil araçları’ndan ayarla.' },
+  { id: 'line', label: 'Çizgi', key: 'L', desc: 'Düz çizgi çiz.', hint: 'Çizmek için sürükle. Shift 45°’ye yapıştırır. Kontur rengini ve kalınlığını kullanır.' },
+  { id: 'pen', label: 'Kalem', key: 'P', desc: 'Kendi şeklini nokta nokta çiz.', hint: 'Köşe için tıkla, eğri için sürükle. Kapatmak için ilk noktaya tıkla, bitirmek için Enter.' },
+  { id: 'text', label: 'Metin', key: 'T', desc: 'Gerçek yazı tipleriyle yaz.', hint: 'Yazmak için tıkla. Enter bitirir, Shift+Enter satır ekler, Esc vazgeçer. Düzenlemek için metne çift tıkla.' },
 ];
 
 const canvas = $<HTMLCanvasElement>('canvas');
@@ -35,7 +36,7 @@ let toastTimer = 0;
 /** Shows any thrown error as a toast and logs it. */
 function showError(err: unknown) {
   console.error(err);
-  toast((err as Error)?.message || 'Something went wrong.');
+  toast((err as Error)?.message || 'Bir şeyler ters gitti.');
 }
 
 function toast(msg: string) {
@@ -51,7 +52,7 @@ function toast(msg: string) {
 const toolsEl = $('tools');
 toolsEl.innerHTML = TOOLS.map(
   (t) =>
-    `<button data-tool="${t.id}" aria-label="${t.label}: ${t.desc} Shortcut ${t.key}">${icon(t.id)}<kbd>${t.key}</kbd>` +
+    `<button data-tool="${t.id}" aria-label="${t.label}: ${t.desc} Kısayol ${t.key}">${icon(t.id)}<kbd>${t.key}</kbd>` +
     `<span class="tool-tip" aria-hidden="true"><b>${t.label}</b><kbd>${t.key}</kbd><small>${t.desc}</small></span></button>`,
 ).join('');
 toolsEl.addEventListener('click', (e) => {
@@ -70,11 +71,11 @@ function fillControl(root: HTMLElement, onInput: (f: Fill, final: boolean) => vo
   root.className = 'fill';
   root.innerHTML = `
     <div class="seg">
-      <button data-v="none">None</button><button data-v="solid">Solid</button><button data-v="linear">Gradient</button>
+      <button data-v="none">Yok</button><button data-v="solid">Düz</button><button data-v="linear">Geçişli</button>
     </div>
     <div class="row c1"><span class="color"><input type="color"><input class="hex" spellcheck="false" maxlength="7"></span></div>
     <div class="row c2"><span class="color"><input type="color"><input class="hex" spellcheck="false" maxlength="7"></span>
-      <label class="num small" title="Gradient angle"><span>∠</span><input class="angle" type="number" step="15"></label></div>`;
+      <label class="num small" title="Geçiş açısı"><span>∠</span><input class="angle" type="number" step="15"></label></div>`;
   let f: Fill = { type: 'solid', color: '#ffffff', color2: '#000000', angle: 90 };
   const [c1, c2] = [root.querySelector<HTMLElement>('.c1')!, root.querySelector<HTMLElement>('.c2')!];
   const angle = root.querySelector<HTMLInputElement>('.angle')!;
@@ -139,7 +140,7 @@ function syncTextPanel() {
   textBlock.hidden = !show;
   if (!show) return;
   const spec = currentTextSpec();
-  $('text-scope').textContent = editing ? 'editing' : selectedText().length ? 'selection' : 'new text';
+  $('text-scope').textContent = editing ? 'düzenleniyor' : selectedText().length ? 'seçim' : 'yeni metin';
   // Options are built as nodes, never HTML: an uploaded font's name is untrusted text.
   const fonts = allFonts();
   const fontKey = fonts.map((f) => f.id).join('|');
@@ -287,9 +288,9 @@ $<HTMLInputElement>('t-upload').addEventListener('change', async (e) => {
   try {
     const id = await addCustomFont(file);
     setText({ font: id, weight: fontInfo(id)!.weights[0] });
-    toast(`Added ${fontInfo(id)!.name.replace(' (uploaded)', '')}. Re-upload it after a reload to edit this text.`);
+    toast(`${fontInfo(id)!.name.replace(' (yüklendi)', '')} eklendi. Sayfa yenilenirse bu metni düzenlemek için yeniden yükle.`);
   } catch {
-    toast('Could not read that font. Use .ttf, .otf or .woff.');
+    toast('Yazı tipi okunamadı. .ttf, .otf veya .woff kullan.');
   }
 });
 $('t-convert').addEventListener('click', () => { editor.convertToShape(); syncPanel(); });
@@ -372,10 +373,10 @@ const round = (n: number) => Math.round(n * 10) / 10;
 
 function syncPanel() {
   const n = editor.selection.length;
-  const kind = n === 1 ? editor.selection[0].className.replace('PointText', 'Text').replace('CompoundPath', 'Compound shape').replace('Path', 'Shape') : 'items';
-  $('sel-title').textContent = editor.refEditing ? 'Reference image' : n === 0 ? 'Nothing selected' : n === 1 ? kind : `${n} items`;
+  const kind = n === 1 ? editor.selection[0].className.replace('PointText', 'Metin').replace('CompoundPath', 'Bileşik şekil').replace('Path', 'Şekil').replace('Group', 'Grup').replace('Raster', 'Resim') : 'öge';
+  $('sel-title').textContent = editor.refEditing ? 'Referans resim' : n === 0 ? 'Seçim yok' : n === 1 ? kind : `${n} öge`;
   $('sel-block').classList.toggle('empty', n === 0 && !editor.refEditing);
-  $('fill-scope').textContent = n ? 'selection' : 'new shapes';
+  $('fill-scope').textContent = n ? 'seçim' : 'yeni şekiller';
 
   const b = editor.selBounds();
   geo.forEach((g, i) => {
@@ -528,14 +529,14 @@ const commands: Record<string, () => void> = {
   delete: () => editor.remove(),
 };
 for (const op of ['unite', 'subtract', 'intersect', 'exclude'] as BooleanOp[])
-  commands[op] = () => { if (!editor.boolean(op)) toast('Select two or more shapes first (not text or groups).'); };
+  commands[op] = () => { if (!editor.boolean(op)) toast('Önce iki veya daha fazla şekil seç (metin ya da grup olmasın).'); };
 for (const a of ['left', 'hcenter', 'right', 'top', 'vcenter', 'bottom'] as Align[]) commands[`align-${a}`] = () => editor.align(a);
 
 document.querySelector('.panel')!.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-cmd]');
   if (!b) return;
-  if (editor.refEditing) { toast('Press Done to finish adjusting the reference image first.'); return; }
-  if (!editor.selection.length) { toast('Select something first.'); return; }
+  if (editor.refEditing) { toast('Önce referans resmi ayarlamayı bitirmek için Tamam’a bas.'); return; }
+  if (!editor.selection.length) { toast('Önce bir şey seç.'); return; }
   commands[b.dataset.cmd!]?.();
 });
 
@@ -553,9 +554,9 @@ $<HTMLInputElement>('import').addEventListener('change', async (e) => {
   if (!file) return;
   try {
     editor.importSVG(await file.text());
-    toast(`Imported ${file.name}`);
+    toast(`${file.name} içe aktarıldı`);
   } catch (err) {
-    toast((err as Error).message || 'Could not import that SVG.');
+    toast((err as Error).message || 'Bu SVG içe aktarılamadı.');
   }
 });
 
@@ -567,7 +568,7 @@ function download(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-const appName = () => $<HTMLInputElement>('x-name').value || 'My App';
+const appName = () => $<HTMLInputElement>('x-name').value || 'Uygulamam';
 
 $('dl-svg').addEventListener('click', () => download(new Blob([editor.toSVG()], { type: 'image/svg+xml' }), `${slug(appName())}-icon.svg`));
 $('dl-png').addEventListener('click', async () => {
@@ -576,7 +577,7 @@ $('dl-png').addEventListener('click', async () => {
     drawFull(imgs, 1024).toBlob((b) => b && download(b, `${slug(appName())}-icon-1024.png`), 'image/png');
   } catch (err) {
     console.error(err);
-    toast('Could not render the PNG.');
+    toast('PNG oluşturulamadı.');
   }
 });
 
@@ -587,7 +588,7 @@ $('export').addEventListener('click', () => {
   editor.finishPen();
   $('x-note').textContent = editor.background.enabled
     ? ''
-    : 'The background is off. iOS and store icons cannot be transparent, so they get a solid colour behind the artwork.';
+    : 'Arka plan kapalı. iOS ve mağaza ikonları saydam olamaz, bu yüzden çizimin arkasına düz bir renk konur.';
   dialog.showModal();
 });
 $('x-go').addEventListener('click', async (e) => {
@@ -601,29 +602,29 @@ $('x-go').addEventListener('click', async (e) => {
     iosVariants: $<HTMLInputElement>('x-ios-variants').checked,
     extraSizes: parseSizes($<HTMLInputElement>('x-sizes').value),
   };
-  if (!opts.ios && !opts.android && !opts.web) { toast('Pick at least one platform.'); return; }
+  if (!opts.ios && !opts.android && !opts.web) { toast('En az bir platform seç.'); return; }
   const btn = e.currentTarget as HTMLButtonElement;
   btn.disabled = true;
-  btn.textContent = 'Building…';
+  btn.textContent = 'Hazırlanıyor…';
   try {
     download(await buildZip(svgs(), opts), `${slug(opts.name)}-icons.zip`);
     dialog.close();
-    toast('Icon set downloaded.');
+    toast('İkon seti indirildi.');
   } catch (err) {
     console.error(err);
-    toast('Export failed. See the console for details.');
+    toast('Dışa aktarma başarısız. Ayrıntılar için konsola bak.');
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Download ZIP';
+    btn.textContent = 'ZIP indir';
   }
 });
 
 $('x-copy-svg').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(editor.toSVG());
-    toast('SVG code copied.');
+    toast('SVG kodu kopyalandı.');
   } catch {
-    toast('Copy failed. Use the SVG button to download it instead.');
+    toast('Kopyalanamadı. Bunun yerine SVG düğmesiyle indir.');
   }
 });
 
@@ -685,10 +686,10 @@ $('template-dialog').addEventListener('click', async (e) => {
 });
 
 function openTemplates(welcome: boolean) {
-  $('tpl-title').textContent = welcome ? 'Welcome to iconprism' : 'Start a new icon';
+  $('tpl-title').textContent = welcome ? 'İCON’a hoş geldin' : 'Yeni bir ikon başlat';
   $('tpl-sub').textContent = welcome
-    ? 'Draw an app icon, then export every size for iOS, Android and the web. Pick a starting point; you can change everything afterwards.'
-    : 'Pick a starting point. This replaces the artboard, and Undo brings back what you had.';
+    ? 'Bir uygulama ikonu çiz, sonra iOS, Android ve web için tüm boyutları dışa aktar. Bir başlangıç noktası seç; sonra her şeyi değiştirebilirsin.'
+    : 'Bir başlangıç noktası seç. Bu, çalışma alanını değiştirir; Geri al önceki hâlini getirir.';
   tplDialog.showModal();
   drawTemplateThumbs().catch(() => { thumbsDrawn = false; });
 }
@@ -709,7 +710,7 @@ let iconResults: IconMeta[] = [];
 
 $('icon-weight').innerHTML = WEIGHTS.map((w) => `<button type="button" data-v="${w.id}">${w.label}</button>`).join('');
 $('icon-cats').innerHTML =
-  `<button type="button" class="chip on" data-cat="">All</button>` +
+  `<button type="button" class="chip on" data-cat="">Tümü</button>` +
   CATEGORIES.map((c) => `<button type="button" class="chip" data-cat="${c.id}">${c.label}</button>`).join('');
 
 let iconRender = 0;
@@ -727,10 +728,10 @@ async function renderIcons() {
     iconGrid.innerHTML = shown.length
       ? shown
           .map((i) => `<button type="button" class="ic" data-icon-name="${i.name}" data-weight="${weight}" title="${esc(i.label)}" role="option">${svgs.get(i.name)}<span>${esc(i.label)}</span></button>`)
-          .join('') + (iconResults.length > shown.length ? `<button type="button" class="more-icons" id="icons-more">Show more (${iconResults.length - shown.length} left)</button>` : '')
-      : `<p class="muted">No icons match “${esc(iconSearch.value)}”. Try a simpler word, like heart, money or chat.</p>`;
+          .join('') + (iconResults.length > shown.length ? `<button type="button" class="more-icons" id="icons-more">Daha fazla göster (${iconResults.length - shown.length} kaldı)</button>` : '')
+      : `<p class="muted">“${esc(iconSearch.value)}” ile eşleşen ikon yok. Kalp, para veya sohbet gibi daha basit bir kelime dene.</p>`;
   } catch {
-    if (run === iconRender) iconGrid.innerHTML = '<p class="muted">Could not load the icon library. Check your connection and try again.</p>';
+    if (run === iconRender) iconGrid.innerHTML = '<p class="muted">İkon kütüphanesi yüklenemedi. Bağlantını kontrol edip tekrar dene.</p>';
   } finally {
     if (run === iconRender) iconGrid.classList.remove('loading');
   }
@@ -776,13 +777,13 @@ iconGrid.addEventListener('click', async (e) => {
     const svg = (await loadWeight((btn.dataset.weight as IconWeight) ?? iconWeight)).get(name);
     if (!svg) return;
     if (editing) cancelText();
-    editor.importSVG(withColor(svg, iconColor.value), { fit: 0.56, fill: { type: 'solid', color: iconColor.value, color2: '#ffffff', angle: 90 }, name });
+    editor.importSVG(withColor(svg, iconColor.value), { fit: 0.56, fill: { type: 'solid', color: iconColor.value, color2: '#ffffff', angle: 90 }, name: trLabel(name) });
   } catch (err) {
     showError(err);
     return;
   }
   if (!(e as MouseEvent).shiftKey) iconsDialog.close();
-  toast('Icon added. Change its colour in Fill, or select it with other shapes to combine them.');
+  toast('İkon eklendi. Rengini Dolgu’dan değiştir ya da diğer şekillerle seçip birleştir.');
 });
 
 function openIcons() {
@@ -836,9 +837,9 @@ function layerName(item: paper.Item): string {
   if (typeof item.data?.label === 'string' && item.data.label) return item.data.label;
   if (item.name) return item.name;
   if (isText(item)) return `“${(item.data.text as TextSpec).content.split('\n')[0].slice(0, 24)}”`;
-  if (item instanceof paper.Group) return `Group (${item.children.length})`;
-  if (item instanceof paper.CompoundPath) return 'Compound shape';
-  if (item instanceof paper.Path) return item.closed ? 'Shape' : 'Line';
+  if (item instanceof paper.Group) return `Grup (${item.children.length})`;
+  if (item instanceof paper.CompoundPath) return 'Bileşik şekil';
+  if (item instanceof paper.Path) return item.closed ? 'Şekil' : 'Çizgi';
   return item.className;
 }
 
@@ -859,12 +860,12 @@ function syncLayers() {
           (it) => `<li draggable="true" data-id="${it.id}" class="${editor.selection.includes(it) ? 'on' : ''} ${it.visible ? '' : 'off'} ${it.locked ? 'locked' : ''}">
             <i class="kind">${icon(KIND_ICON[layerKind(it)])}</i>
             <span class="name">${esc(layerName(it))}</span>
-            <button class="icon-btn mini" data-act="vis" title="${it.visible ? 'Hide' : 'Show'}">${icon(it.visible ? 'eye' : 'eyeOff')}</button>
-            <button class="icon-btn mini" data-act="lock" title="${it.locked ? 'Unlock' : 'Lock'}">${icon(it.locked ? 'lock' : 'unlock')}</button>
+            <button class="icon-btn mini" data-act="vis" title="${it.visible ? 'Gizle' : 'Göster'}">${icon(it.visible ? 'eye' : 'eyeOff')}</button>
+            <button class="icon-btn mini" data-act="lock" title="${it.locked ? 'Kilidi aç' : 'Kilitle'}">${icon(it.locked ? 'lock' : 'unlock')}</button>
           </li>`,
         )
         .join('')
-    : '<li class="none">No layers yet. Draw something on the artboard.</li>';
+    : '<li class="none">Henüz katman yok. Çalışma alanına bir şey çiz.</li>';
 }
 
 const itemById = (id: string | undefined) => editor.layers().find((i) => String(i.id) === id);
@@ -877,7 +878,7 @@ layersEl.addEventListener('click', (e) => {
   const act = el.closest<HTMLButtonElement>('[data-act]')?.dataset.act;
   if (act === 'vis') return editor.setItemVisible(item, !item.visible);
   if (act === 'lock') return editor.setItemLocked(item, !item.locked);
-  if (!item.visible || item.locked) { toast('Show and unlock this layer to select it.'); return; }
+  if (!item.visible || item.locked) { toast('Seçmek için bu katmanı göster ve kilidini aç.'); return; }
   if (e.shiftKey) editor.select(editor.selection.includes(item) ? editor.selection.filter((i) => i !== item) : [...editor.selection, item]);
   else editor.select([item]);
 });
@@ -953,7 +954,7 @@ function saveReference() {
     if (editor.reference.src) localStorage.setItem(REF_KEY, JSON.stringify(editor.reference));
     else localStorage.removeItem(REF_KEY);
   } catch {
-    toast('The reference image is too large to keep after a reload, but you can use it now.');
+    toast('Referans resim, sayfa yenilendikten sonra saklanamayacak kadar büyük ama şimdi kullanabilirsin.');
   }
 }
 
@@ -987,12 +988,12 @@ function readDataUrl(file: File): Promise<string> {
 
 async function setReferenceFile(file: File | undefined) {
   if (!file) return;
-  if (!file.type.startsWith('image/')) { toast('Pick an image file (PNG, JPG, WebP, GIF or SVG).'); return; }
+  if (!file.type.startsWith('image/')) { toast('Bir resim dosyası seç (PNG, JPG, WebP, GIF veya SVG).'); return; }
   let src: string;
   try {
     src = await readImage(file);
   } catch {
-    toast('Could not read that image.');
+    toast('Bu resim okunamadı.');
     return;
   }
   editor.setReference(src);
@@ -1052,12 +1053,12 @@ window.addEventListener('drop', async (e) => {
   if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
     try {
       editor.importSVG(await file.text());
-      toast(`Imported ${file.name}`);
+      toast(`${file.name} içe aktarıldı`);
     } catch (err) {
       toast((err as Error).message);
     }
   } else if (/\.(ttf|otf|woff)$/i.test(file.name)) {
-    toast('To use a font, select the text tool and press Upload font.');
+    toast('Bir yazı tipini kullanmak için metin aracını seç ve Yazı tipi yükle’ye bas.');
   } else {
     setReferenceFile(file).catch(showError);
   }
@@ -1084,12 +1085,12 @@ function syncAiDialog() {
   $('ai-mode').querySelector<HTMLButtonElement>('[data-v="edit"]')!.disabled = empty;
   aiPrompt.placeholder =
     aiMode === 'edit'
-      ? 'Say what to change, e.g. make it a blue gradient, round the corners, make the bolt bigger'
-      : 'Describe the icon, e.g. a friendly cloud with a lightning bolt, blue gradient';
-  aiGo.textContent = aiRun ? 'Cancel' : aiMode === 'edit' ? 'Apply change' : 'Generate';
+      ? 'Neyin değişeceğini yaz, örn. mavi geçişli yap, köşeleri yuvarla, şimşeği büyüt'
+      : 'İkonu tarif et, örn. şimşekli sevimli bir bulut, mavi geçişli';
+  aiGo.textContent = aiRun ? 'Vazgeç' : aiMode === 'edit' ? 'Değişikliği uygula' : 'Oluştur';
   aiGo.classList.toggle('primary', !aiRun);
   $('ai-model-line').innerHTML = aiSettings
-    ? `Using <b>${esc(aiSettings.model)}</b> via ${esc(providerOf(aiSettings.provider).name)}. Each request is billed to your account by your provider.`
+    ? `Model: <b>${esc(aiSettings.model)}</b> (${esc(providerOf(aiSettings.provider).name)} üzerinden). Her istek sağlayıcın tarafından senin hesabına faturalanır.`
     : '';
 }
 
@@ -1113,21 +1114,21 @@ async function runAi() {
   if (aiRun) { aiRun.abort(); return; }
   if (!isReady(aiSettings)) { openAiSettings(true); return; }
   const request = aiPrompt.value.trim();
-  if (!request) { toast(aiMode === 'edit' ? 'Say what to change first.' : 'Describe the icon first.'); aiPrompt.focus(); return; }
+  if (!request) { toast(aiMode === 'edit' ? 'Önce neyin değişeceğini yaz.' : 'Önce ikonu tarif et.'); aiPrompt.focus(); return; }
   const settings = aiSettings;
   if (insecureKeyUrl(settings)) { aiStatus.textContent = INSECURE; return; }
   aiRun = new AbortController();
   $('ai-result').hidden = true;
   const started = Date.now();
-  const tick = window.setInterval(() => (aiStatus.textContent = `Drawing… ${Math.round((Date.now() - started) / 1000)} s. This can take up to a minute.`), 500);
-  aiStatus.textContent = 'Drawing…';
+  const tick = window.setInterval(() => (aiStatus.textContent = `Çiziliyor… ${Math.round((Date.now() - started) / 1000)} sn. Bu bir dakika kadar sürebilir.`), 500);
+  aiStatus.textContent = 'Çiziliyor…';
   syncAiDialog();
   try {
     const messages = buildMessages(aiMode, request, aiMode === 'edit' ? editor.toSVG() : undefined);
     // Give up after three minutes; Cancel aborts sooner.
     const reply = await chat(settings, messages, AbortSignal.any([aiRun.signal, AbortSignal.timeout(180000)]));
     const svg = extractSvg(reply);
-    if (!svg) throw new Error('The model answered without an SVG. Try again, or pick a stronger model in AI settings.');
+    if (!svg) throw new Error('Model SVG olmadan yanıt verdi. Tekrar dene ya da YZ ayarlarından daha güçlü bir model seç.');
     aiResult = sanitizeSvg(svg);
     // Shown through <img> so nothing in the SVG can run, even after sanitising.
     const holder = $('ai-preview');
@@ -1139,9 +1140,9 @@ async function runAi() {
     holder.replaceChildren(img);
     $('ai-result').hidden = false;
     $('ai-add').hidden = aiMode === 'edit';
-    aiStatus.textContent = `Done in ${Math.round((Date.now() - started) / 1000)} s.`;
+    aiStatus.textContent = `${Math.round((Date.now() - started) / 1000)} sn’de bitti.`;
   } catch (err) {
-    aiStatus.textContent = (err as Error).name === 'AbortError' ? 'Cancelled.' : (err as Error).message;
+    aiStatus.textContent = (err as Error).name === 'AbortError' ? 'İptal edildi.' : (err as Error).message;
   } finally {
     clearInterval(tick);
     aiRun = null;
@@ -1161,7 +1162,7 @@ function useAiResult(mode: 'replace' | 'add') {
   try {
     editor.placeIconSvg(aiResult, mode);
     aiDialog.close();
-    toast(mode === 'replace' ? 'Icon placed. Undo brings back what you had.' : 'Artwork added on top.');
+    toast(mode === 'replace' ? 'İkon yerleştirildi. Geri al önceki hâlini getirir.' : 'Çizim üste eklendi.');
   } catch (err) {
     toast((err as Error).message);
   }
@@ -1210,7 +1211,7 @@ function insecureKeyUrl(s: AiSettings): boolean {
     return false;
   }
 }
-const INSECURE = 'This address uses http://, so your key would travel unencrypted. Use an https:// address, or remove the key.';
+const INSECURE = 'Bu adres http:// kullanıyor, anahtarın şifresiz gider. https:// adresi kullan ya da anahtarı kaldır.';
 
 function formSettings(): AiSettings {
   return { provider: aiProvider.value, baseUrl: aiBase.value.trim(), apiKey: aiKey.value.trim(), model: aiModel.value.trim(), remember: aiRemember.checked };
@@ -1224,7 +1225,7 @@ function syncProvider(resetUrl: boolean) {
   const link = $<HTMLAnchorElement>('ai-key-link');
   link.hidden = !p.keyUrl;
   if (p.keyUrl) link.href = p.keyUrl;
-  aiKey.placeholder = p.needsKey ? 'Paste your API key' : 'Not needed for this provider';
+  aiKey.placeholder = p.needsKey ? 'API anahtarını yapıştır' : 'Bu sağlayıcı için gerekmez';
 }
 
 function openAiSettings(thenOpenAi: boolean) {
@@ -1268,7 +1269,7 @@ async function loadModels(quiet = false) {
   const s = formSettings();
   if (insecureKeyUrl(s)) { aiTestStatus.textContent = INSECURE; return; }
   const request = ++modelsRequest;
-  aiTestStatus.textContent = 'Loading models…';
+  aiTestStatus.textContent = 'Modeller yükleniyor…';
   try {
     // The automatic list (OpenRouter) needs no key, so none is sent.
     const ids = await listModels(quiet ? { ...s, apiKey: '' } : s);
@@ -1276,7 +1277,7 @@ async function loadModels(quiet = false) {
     if (request !== modelsRequest || s.provider !== aiProvider.value) return;
     $('ai-models').innerHTML = ids.map((id) => `<option value="${esc(id)}"></option>`).join('');
     if (!aiModel.value) aiModel.value = suggestModel(ids);
-    aiTestStatus.textContent = `${ids.length} models available. Type to search the list.`;
+    aiTestStatus.textContent = `${ids.length} model var. Listede aramak için yaz.`;
   } catch (err) {
     if (request === modelsRequest) aiTestStatus.textContent = quiet ? '' : (err as Error).message;
   }
@@ -1285,12 +1286,12 @@ $('ai-load-models').addEventListener('click', () => loadModels());
 
 $('ai-test').addEventListener('click', async () => {
   const s = formSettings();
-  if (!isReady(s)) { aiTestStatus.textContent = 'Fill in the key and model first.'; return; }
+  if (!isReady(s)) { aiTestStatus.textContent = 'Önce anahtarı ve modeli doldur.'; return; }
   if (insecureKeyUrl(s)) { aiTestStatus.textContent = INSECURE; return; }
-  aiTestStatus.textContent = 'Testing…';
+  aiTestStatus.textContent = 'Deneniyor…';
   try {
     await chat(s, [{ role: 'user', content: 'Reply with the single word: ok' }], AbortSignal.timeout(30000));
-    aiTestStatus.textContent = 'Connected.';
+    aiTestStatus.textContent = 'Bağlandı.';
   } catch (err) {
     aiTestStatus.textContent = (err as Error).message;
   }
@@ -1300,9 +1301,9 @@ $('ai-save').addEventListener('click', (e) => {
   e.preventDefault();
   const s = formSettings();
   const p = providerOf(s.provider);
-  if (!s.baseUrl) { aiTestStatus.textContent = 'Enter the base URL.'; return; }
-  if (p.needsKey && !s.apiKey) { aiTestStatus.textContent = 'Paste your API key.'; return; }
-  if (!s.model) { aiTestStatus.textContent = 'Choose a model (press Load models).'; return; }
+  if (!s.baseUrl) { aiTestStatus.textContent = 'Temel adresi (Base URL) gir.'; return; }
+  if (p.needsKey && !s.apiKey) { aiTestStatus.textContent = 'API anahtarını yapıştır.'; return; }
+  if (!s.model) { aiTestStatus.textContent = 'Bir model seç (Modelleri yükle’ye bas).'; return; }
   if (insecureKeyUrl(s)) { aiTestStatus.textContent = INSECURE; return; }
   aiSettings = s;
   saveSettings(s);
@@ -1395,3 +1396,14 @@ renderPreviews();
 if (!editor.hadSavedDoc) openTemplates(true);
 
 if (import.meta.env.DEV) Object.assign(window, { editor, paper, buildZip, svgs });
+
+// ---------------------------------------------------------------- tablet / PWA
+
+declare const __BUILD__: string;
+// Yayındaki sitede (https) internetsiz çalışma için service worker kaydı.
+// Geliştirme sunucusunda ve masaüstü programında (app://) kaydedilmez.
+if (import.meta.env.PROD && location.protocol === 'https:' && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(`./sw.js?v=${__BUILD__}`).catch(() => { /* çevrimdışı çalışma olmadan devam */ });
+  });
+}

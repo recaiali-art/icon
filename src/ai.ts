@@ -19,7 +19,7 @@ export const PROVIDERS: Provider[] = [
     baseUrl: 'https://openrouter.ai/api/v1',
     needsKey: true,
     keyUrl: 'https://openrouter.ai/keys',
-    note: 'One key for hundreds of models from Anthropic, OpenAI, Google, Meta and others. Easiest place to start.',
+    note: 'Anthropic, OpenAI, Google, Meta ve diğerlerinin yüzlerce modeli için tek anahtar. Başlamak için en kolay yer.',
   },
   {
     id: 'openai',
@@ -27,7 +27,7 @@ export const PROVIDERS: Provider[] = [
     baseUrl: 'https://api.openai.com/v1',
     needsKey: true,
     keyUrl: 'https://platform.openai.com/api-keys',
-    note: 'GPT models with an OpenAI API key.',
+    note: 'OpenAI API anahtarıyla GPT modelleri.',
   },
   {
     id: 'gemini',
@@ -35,28 +35,28 @@ export const PROVIDERS: Provider[] = [
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
     needsKey: true,
     keyUrl: 'https://aistudio.google.com/apikey',
-    note: "Gemini models through Google's OpenAI-compatible endpoint.",
+    note: 'Google’ın OpenAI uyumlu adresi üzerinden Gemini modelleri.',
   },
   {
     id: 'ollama',
-    name: 'Ollama (on this computer)',
+    name: 'Ollama (bu bilgisayarda)',
     baseUrl: 'http://localhost:11434/v1',
     needsKey: false,
-    note: 'Free and private. Start Ollama with OLLAMA_ORIGINS set to this site so the browser may call it.',
+    note: 'Ücretsiz ve gizli. Tarayıcının erişebilmesi için Ollama’yı OLLAMA_ORIGINS bu siteye ayarlı olarak başlat.',
   },
   {
     id: 'lmstudio',
-    name: 'LM Studio (on this computer)',
+    name: 'LM Studio (bu bilgisayarda)',
     baseUrl: 'http://localhost:1234/v1',
     needsKey: false,
-    note: 'Free and private. Turn on the local server and CORS in LM Studio.',
+    note: 'Ücretsiz ve gizli. LM Studio’da yerel sunucuyu ve CORS’u aç.',
   },
   {
     id: 'custom',
-    name: 'Other (OpenAI-compatible)',
+    name: 'Diğer (OpenAI uyumlu)',
     baseUrl: '',
     needsKey: false,
-    note: 'Any service with an OpenAI-compatible /chat/completions endpoint.',
+    note: 'OpenAI uyumlu /chat/completions adresi olan herhangi bir servis.',
   },
 ];
 
@@ -126,14 +126,14 @@ async function failure(res: Response): Promise<Error> {
   }
   const hint =
     res.status === 401 || res.status === 403
-      ? 'The provider rejected the key. Check it in AI settings.'
+      ? 'Sağlayıcı anahtarı reddetti. YZ ayarlarından kontrol et.'
       : res.status === 402
-        ? 'Your provider account is out of credit.'
+        ? 'Sağlayıcı hesabında kredi kalmamış.'
         : res.status === 404
-          ? 'The model or address was not found. Check the model name in AI settings.'
+          ? 'Model veya adres bulunamadı. YZ ayarlarından model adını kontrol et.'
           : res.status === 429
-            ? 'Too many requests. Wait a moment and try again.'
-            : `The provider answered with an error (${res.status}).`;
+            ? 'Çok fazla istek. Biraz bekleyip tekrar dene.'
+            : `Sağlayıcı hata verdi (${res.status}).`;
   return new Error(detail ? `${hint} ${detail}` : hint);
 }
 
@@ -142,8 +142,8 @@ function networkError(err: unknown, s: AiSettings): Error {
   const local = /localhost|127\.0\.0\.1/.test(s.baseUrl);
   return new Error(
     local
-      ? 'Could not reach the local model. Is it running, with browser access (CORS) allowed?'
-      : 'Could not reach the provider. Check your connection and the base URL; some providers block calls from browsers.',
+      ? 'Yerel modele ulaşılamadı. Çalışıyor mu, tarayıcı erişimine (CORS) izin verilmiş mi?'
+      : 'Sağlayıcıya ulaşılamadı. Bağlantını ve temel adresi kontrol et; bazı sağlayıcılar tarayıcıdan gelen istekleri engeller.',
   );
 }
 
@@ -196,7 +196,7 @@ export async function chat(s: AiSettings, messages: ChatMessage[], signal?: Abor
   const content = body?.choices?.[0]?.message?.content;
   // Some providers return content as an array of parts.
   const text = Array.isArray(content) ? content.map((p: { text?: string }) => p?.text ?? '').join('') : content;
-  if (typeof text !== 'string' || !text.trim()) throw new Error('The model sent back an empty answer. Try again, or pick another model.');
+  if (typeof text !== 'string' || !text.trim()) throw new Error('Model boş yanıt döndü. Tekrar dene ya da başka bir model seç.');
   return text;
 }
 
@@ -211,7 +211,8 @@ Rules for the SVG:
 - No <text> (draw letters as paths if needed), no <image>, <style>, <script>, filters, masks, clipPath, or external references.
 - Prefer filled shapes over strokes. Strokes only for simple lines, with stroke-linecap="round".
 - Keep the main artwork inside a centred circle 820 units across, so circular masks never cut it.
-- Design for small sizes: one clear idea, 1 to 4 main shapes, strong contrast, flat colours or one subtle gradient. Recognisable at 48 pixels.`;
+- Design for small sizes: one clear idea, 1 to 4 main shapes, strong contrast, flat colours or one subtle gradient. Recognisable at 48 pixels.
+- The user may write in Turkish or any other language; understand it and still reply with only the SVG.`;
 
 export function buildMessages(mode: 'generate' | 'edit', request: string, currentSvg?: string): ChatMessage[] {
   const user =
@@ -225,12 +226,12 @@ export function buildMessages(mode: 'generate' | 'edit', request: string, curren
 }
 
 export const EXAMPLES = [
-  'A friendly cloud with a lightning bolt, blue gradient',
-  'Minimal leaf for a plant care app, deep green',
-  'Rocket taking off, bold orange and navy',
-  'Coffee cup with steam, warm brown',
-  'Shield with a check mark for a password manager',
-  'Music note in a speech bubble, purple',
+  'Şimşekli sevimli bir bulut, mavi geçişli',
+  'Bitki bakım uygulaması için sade bir yaprak, koyu yeşil',
+  'Havalanan roket, canlı turuncu ve lacivert',
+  'Dumanı tüten kahve fincanı, sıcak kahverengi',
+  'Şifre yöneticisi için onay işaretli kalkan',
+  'Konuşma balonunda nota, mor',
 ];
 
 // ---------------------------------------------------------------- SVG safety
@@ -275,7 +276,7 @@ export function sanitizeSvg(svg: string): string {
   const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
   const root = doc.documentElement;
   if (root.namespaceURI !== SVG_NS || root.localName !== 'svg' || doc.getElementsByTagName('parsererror').length)
-    throw new Error('The model did not return a valid SVG. Try again.');
+    throw new Error('Model geçerli bir SVG döndürmedi. Tekrar dene.');
   const walk = (el: Element) => {
     for (const child of [...el.children]) {
       if (child.namespaceURI !== SVG_NS || !ELEMENTS.has(child.localName.toLowerCase())) child.remove();

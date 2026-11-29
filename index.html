@@ -1,13 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="tr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- Scripts only from this site. AI calls may go to any https provider or a model on this computer. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob: https: http://localhost:* http://127.0.0.1:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
-    <title>iconprism · app icon editor</title>
-    <meta name="description" content="Draw an app icon with simple vector tools, then export every iOS, Android and web size in one ZIP. Free, open source, runs in your browser." />
+    <title>İCON · uygulama ikonu düzenleyici</title>
+    <meta name="description" content="Basit vektör araçlarıyla uygulama ikonu çiz, iOS, Android ve web için tüm boyutları tek ZIP olarak indir. Ücretsiz, açık kaynak, tarayıcında çalışır." />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <meta name="theme-color" content="#0d0d0d" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -16,214 +20,214 @@
     <header class="bar">
       <a class="brand" href="https://github.com/boysugi20/iconprism" target="_blank" rel="noopener">
         <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8 58 54H6z" fill="currentColor" /><path d="M32 8 41 54H23z" fill="#0d0d0d" opacity=".2" /></svg>
-        <span class="brand-name">iconprism</span>
+        <span class="brand-name">İCON</span>
       </a>
       <div class="bar-group main">
-        <button id="undo" class="icon-btn" title="Undo (⌘Z)" data-icon="undo"></button>
-        <button id="redo" class="icon-btn" title="Redo (⇧⌘Z)" data-icon="redo"></button>
+        <button id="undo" class="icon-btn" title="Geri al (Ctrl+Z)" data-icon="undo"></button>
+        <button id="redo" class="icon-btn" title="Yinele (Ctrl+Shift+Z)" data-icon="redo"></button>
         <span class="sep"></span>
-        <button id="new" class="btn ghost with-icon" title="New icon: start over from a template"><i data-icon="filePlus"></i><span class="lbl">New icon</span></button>
-        <button class="btn ghost with-icon ai-btn" id="ai-btn" title="Describe an icon and let an AI model draw it, or ask it to change the current one"><i data-icon="ai"></i><span class="lbl">AI</span></button>
-        <button class="btn ghost with-icon" id="icons-btn" title="Pick from 1,500 ready-made icons and customise it"><i data-icon="library"></i><span class="lbl">Add icon</span></button>
-        <label class="btn ghost with-icon" title="Add the shapes from an .svg file to the artboard, ready to edit"><i data-icon="shapes"></i><span class="lbl">Import SVG</span><input id="import" type="file" accept=".svg,image/svg+xml" hidden /></label>
+        <button id="new" class="btn ghost with-icon" title="Yeni ikon: bir şablondan baştan başla"><i data-icon="filePlus"></i><span class="lbl">Yeni ikon</span></button>
+        <button class="btn ghost with-icon ai-btn" id="ai-btn" title="Bir ikonu tarif et, yapay zekâ çizsin ya da mevcut ikonu değiştirsin"><i data-icon="ai"></i><span class="lbl">YZ</span></button>
+        <button class="btn ghost with-icon" id="icons-btn" title="1.500 hazır ikondan birini seç ve özelleştir"><i data-icon="library"></i><span class="lbl">İkon ekle</span></button>
+        <label class="btn ghost with-icon" title="Bir .svg dosyasındaki şekilleri düzenlenebilir olarak çalışma alanına ekle"><i data-icon="shapes"></i><span class="lbl">SVG içe aktar</span><input id="import" type="file" accept=".svg,image/svg+xml" hidden /></label>
         <div class="menu-wrap">
-          <button class="btn ghost with-icon" id="ref-btn" aria-haspopup="menu" aria-expanded="false" title="Put a picture under your shapes to trace over. It is never exported."><i data-icon="image"></i><span class="lbl">Reference image</span><span class="dot" hidden></span></button>
+          <button class="btn ghost with-icon" id="ref-btn" aria-haspopup="menu" aria-expanded="false" title="Üzerinden çizmek için şekillerin altına bir resim koy. Dışa aktarılmaz."><i data-icon="image"></i><span class="lbl">Referans resim</span><span class="dot" hidden></span></button>
           <input id="ref-file" type="file" accept="image/*" hidden />
           <div class="menu ref-menu" id="ref-menu" hidden>
             <div class="ref-panel">
-              <p class="muted small">Sits under your shapes for tracing. Never exported.</p>
-              <label class="check"><input id="ref-show" type="checkbox" checked /><span>Show reference image</span></label>
-              <label class="ref-opacity"><span>Opacity</span><input id="ref-opacity" type="range" min="0.05" max="1" step="0.05" /><output id="ref-opacity-val">40%</output></label>
-              <button type="button" class="btn small" id="ref-move" title="Drag the image to move it, drag a corner to resize it"><i data-icon="move"></i>Move and resize</button>
+              <p class="muted small">Üzerinden çizmen için şekillerin altında durur. Dışa aktarılmaz.</p>
+              <label class="check"><input id="ref-show" type="checkbox" checked /><span>Referans resmi göster</span></label>
+              <label class="ref-opacity"><span>Saydamlık</span><input id="ref-opacity" type="range" min="0.05" max="1" step="0.05" /><output id="ref-opacity-val">40%</output></label>
+              <button type="button" class="btn small" id="ref-move" title="Taşımak için resmi, boyutlandırmak için köşesini sürükle"><i data-icon="move"></i>Taşı ve boyutlandır</button>
               <div class="ref-pair">
-                <button type="button" class="btn small" id="ref-fit" title="Show the whole image inside the artboard">Fit inside</button>
-                <button type="button" class="btn small" id="ref-fill" title="Cover the whole artboard, cropping the edges">Fill artboard</button>
+                <button type="button" class="btn small" id="ref-fit" title="Resmin tamamını çalışma alanının içine sığdır">İçine sığdır</button>
+                <button type="button" class="btn small" id="ref-fill" title="Kenarları kırparak tüm çalışma alanını kapla">Alanı doldur</button>
               </div>
               <div class="ref-pair">
-                <label class="btn small">Replace<input id="ref-replace" type="file" accept="image/*" hidden /></label>
-                <button type="button" class="btn small danger" id="ref-remove">Remove</button>
+                <label class="btn small">Değiştir<input id="ref-replace" type="file" accept="image/*" hidden /></label>
+                <button type="button" class="btn small danger" id="ref-remove">Kaldır</button>
               </div>
             </div>
           </div>
         </div>
         <div class="menu-wrap">
-          <button class="btn ghost with-icon" data-menu="download-menu" aria-haspopup="menu" aria-expanded="false" title="Download"><i data-icon="download"></i><span class="lbl">Download</span><i data-icon="chevron" class="caret"></i></button>
+          <button class="btn ghost with-icon" data-menu="download-menu" aria-haspopup="menu" aria-expanded="false" title="İndir"><i data-icon="download"></i><span class="lbl">İndir</span><i data-icon="chevron" class="caret"></i></button>
           <div class="menu" id="download-menu" role="menu" hidden>
-            <button id="dl-svg" role="menuitem"><i data-icon="shapes"></i><span><b>SVG file</b><small>This icon as an editable vector file</small></span></button>
-            <button id="dl-png" role="menuitem"><i data-icon="image"></i><span><b>PNG image, 1024 px</b><small>One large image, e.g. for a store listing</small></span></button>
-            <button id="dl-set" role="menuitem"><i data-icon="grid"></i><span><b>Full icon set…</b><small>Every size for iOS, Android and the web in one ZIP</small></span></button>
+            <button id="dl-svg" role="menuitem"><i data-icon="shapes"></i><span><b>SVG dosyası</b><small>Bu ikon, düzenlenebilir vektör dosyası olarak</small></span></button>
+            <button id="dl-png" role="menuitem"><i data-icon="image"></i><span><b>PNG resim, 1024 px</b><small>Tek büyük resim, örneğin mağaza sayfası için</small></span></button>
+            <button id="dl-set" role="menuitem"><i data-icon="grid"></i><span><b>Tam ikon seti…</b><small>iOS, Android ve web için tüm boyutlar tek ZIP’te</small></span></button>
           </div>
         </div>
       </div>
       <div class="menu-wrap more-wrap">
-        <button class="icon-btn" data-menu="more-menu" aria-haspopup="menu" aria-expanded="false" title="Menu" aria-label="Menu" data-icon="menu"></button>
+        <button class="icon-btn" data-menu="more-menu" aria-haspopup="menu" aria-expanded="false" title="Menü" aria-label="Menü" data-icon="menu"></button>
         <div class="menu" id="more-menu" role="menu" hidden>
-          <button role="menuitem" data-proxy="new"><i data-icon="filePlus"></i><span><b>New icon</b><small>Start over from a template</small></span></button>
-          <button role="menuitem" data-proxy="ai-btn"><i data-icon="ai"></i><span><b>AI</b><small>Describe an icon and let AI draw it</small></span></button>
-          <button role="menuitem" data-proxy="icons-btn"><i data-icon="library"></i><span><b>Add icon</b><small>Pick from 1,500 ready-made icons</small></span></button>
-          <button role="menuitem" data-proxy="import"><i data-icon="shapes"></i><span><b>Import SVG</b><small>Add shapes from an .svg file</small></span></button>
-          <button role="menuitem" data-proxy="ref-btn"><i data-icon="image"></i><span><b>Reference image</b><small>A picture to trace over</small></span></button>
-          <button role="menuitem" data-proxy="preview-btn"><i data-icon="eye"></i><span><b>Preview on devices</b><small>See it on a phone, a tab and the stores</small></span></button>
-          <button role="menuitem" data-proxy="dl-svg"><i data-icon="download"></i><span><b>Download SVG</b><small>Editable vector file</small></span></button>
-          <button role="menuitem" data-proxy="dl-png"><i data-icon="download"></i><span><b>Download PNG, 1024 px</b><small>One large image</small></span></button>
-          <button role="menuitem" data-proxy="help"><i data-icon="help"></i><span><b>Help and shortcuts</b><small>How iconprism works</small></span></button>
+          <button role="menuitem" data-proxy="new"><i data-icon="filePlus"></i><span><b>Yeni ikon</b><small>Bir şablondan baştan başla</small></span></button>
+          <button role="menuitem" data-proxy="ai-btn"><i data-icon="ai"></i><span><b>YZ</b><small>İkonu tarif et, yapay zekâ çizsin</small></span></button>
+          <button role="menuitem" data-proxy="icons-btn"><i data-icon="library"></i><span><b>İkon ekle</b><small>1.500 hazır ikondan seç</small></span></button>
+          <button role="menuitem" data-proxy="import"><i data-icon="shapes"></i><span><b>SVG içe aktar</b><small>Bir .svg dosyasından şekil ekle</small></span></button>
+          <button role="menuitem" data-proxy="ref-btn"><i data-icon="image"></i><span><b>Referans resim</b><small>Üzerinden çizilecek bir resim</small></span></button>
+          <button role="menuitem" data-proxy="preview-btn"><i data-icon="eye"></i><span><b>Cihazlarda önizle</b><small>Telefonda, sekmede ve mağazalarda gör</small></span></button>
+          <button role="menuitem" data-proxy="dl-svg"><i data-icon="download"></i><span><b>SVG indir</b><small>Düzenlenebilir vektör dosyası</small></span></button>
+          <button role="menuitem" data-proxy="dl-png"><i data-icon="download"></i><span><b>PNG indir, 1024 px</b><small>Tek büyük resim</small></span></button>
+          <button role="menuitem" data-proxy="help"><i data-icon="help"></i><span><b>Yardım ve kısayollar</b><small>İCON nasıl çalışır</small></span></button>
         </div>
       </div>
       <div class="bar-group right">
-        <button id="preview-btn" class="btn ghost with-icon" title="Preview on devices: home screens, browser tab, app stores"><i data-icon="eye"></i><span class="lbl">Preview</span></button>
-        <button id="snap" class="toggle on" title="Snap to the artboard and other shapes (hold ⌘ or Ctrl to skip)" aria-pressed="true"><i data-icon="magnet"></i><span class="lbl">Snap</span></button>
-        <button id="help" class="icon-btn" title="Help and shortcuts (?)" data-icon="help"></button>
+        <button id="preview-btn" class="btn ghost with-icon" title="Cihazlarda önizle: ana ekranlar, tarayıcı sekmesi, uygulama mağazaları"><i data-icon="eye"></i><span class="lbl">Önizle</span></button>
+        <button id="snap" class="toggle on" title="Çalışma alanına ve diğer şekillere yapış (atlamak için Ctrl’ye bas)" aria-pressed="true"><i data-icon="magnet"></i><span class="lbl">Yapış</span></button>
+        <button id="help" class="icon-btn" title="Yardım ve kısayollar (?)" data-icon="help"></button>
         <span class="sep"></span>
-        <button id="zoom-out" class="icon-btn" title="Zoom out (⌘−)" data-icon="minus"></button>
-        <button id="zoom-fit" class="zoom" title="Fit (⇧1)">100%</button>
-        <button id="zoom-in" class="icon-btn" title="Zoom in (⌘+)" data-icon="plus"></button>
-        <button id="export" class="btn primary"><span class="lbl-long">Export icon set</span><span class="lbl-short">Export</span></button>
+        <button id="zoom-out" class="icon-btn" title="Uzaklaştır (Ctrl+−)" data-icon="minus"></button>
+        <button id="zoom-fit" class="zoom" title="Sığdır (Shift+1)">100%</button>
+        <button id="zoom-in" class="icon-btn" title="Yakınlaştır (Ctrl++)" data-icon="plus"></button>
+        <button id="export" class="btn primary"><span class="lbl-long">İkon setini dışa aktar</span><span class="lbl-short">Dışa aktar</span></button>
       </div>
     </header>
 
     <main class="app">
-      <nav class="tools" id="tools" aria-label="Tools"></nav>
+      <nav class="tools" id="tools" aria-label="Araçlar"></nav>
 
       <section class="stage" id="stage">
         <canvas id="canvas"></canvas>
         <div id="text-edit" contenteditable="plaintext-only" spellcheck="false" hidden></div>
         <div class="empty-state" id="empty" hidden>
-          <p><b>Your artboard is empty.</b> Pick a tool on the left and drag on the artboard, or start from a ready-made icon.</p>
+          <p><b>Çalışma alanın boş.</b> Soldan bir araç seçip alanda sürükle ya da hazır bir ikondan başla.</p>
           <div class="row">
-            <button class="btn primary" id="empty-template">Choose a template</button>
-            <button class="btn" id="empty-icons">Add an icon</button>
-            <button class="btn" id="empty-help">How it works</button>
+            <button class="btn primary" id="empty-template">Şablon seç</button>
+            <button class="btn" id="empty-icons">İkon ekle</button>
+            <button class="btn" id="empty-help">Nasıl çalışır</button>
           </div>
-          <p class="muted small">Templates are finished icons you can recolour and edit. Tracing a sketch or logo? Use <b>Reference image</b> in the top bar, or drop the picture here.</p>
+          <p class="muted small">Şablonlar, rengini değiştirip düzenleyebileceğin hazır ikonlardır. Bir eskiz ya da logonun üzerinden mi çizeceksin? Üst çubuktaki <b>Referans resim</b>’i kullan ya da resmi buraya bırak.</p>
         </div>
-        <div class="drop" id="drop" hidden><span>Drop an SVG to import it, or an image to trace over</span></div>
+        <div class="drop" id="drop" hidden><span>İçe aktarmak için SVG, üzerinden çizmek için resim bırak</span></div>
         <div class="hint" id="hint"></div>
-        <button class="mini-preview" id="mini-preview" title="See your icon on a phone, in a browser tab and in the app stores">
+        <button class="mini-preview" id="mini-preview" title="İkonunu telefonda, tarayıcı sekmesinde ve uygulama mağazalarında gör">
           <canvas id="mini-ios" width="96" height="96"></canvas>
           <canvas id="mini-round" width="96" height="96"></canvas>
           <canvas id="mini-fav" width="32" height="32"></canvas>
-          <span>Preview on devices</span>
+          <span>Cihazlarda önizle</span>
         </button>
         <div class="ref-bar" id="ref-bar" hidden>
-          <span><b>Adjusting the reference image.</b> Drag to move, drag a corner to resize, or type a size in the panel.</span>
-          <button class="btn small primary" id="ref-done">Done</button>
+          <span><b>Referans resim ayarlanıyor.</b> Taşımak için sürükle, boyutlandırmak için köşeyi sürükle ya da paneldeki boyutu yaz.</span>
+          <button class="btn small primary" id="ref-done">Tamam</button>
         </div>
       </section>
 
       <aside class="panel">
         <div class="tabs" role="tablist">
-          <button role="tab" id="tab-design" class="on" aria-selected="true">Design</button>
-          <button role="tab" id="tab-layers" aria-selected="false">Layers <span id="layer-count"></span></button>
+          <button role="tab" id="tab-design" class="on" aria-selected="true">Tasarım</button>
+          <button role="tab" id="tab-layers" aria-selected="false">Katmanlar <span id="layer-count"></span></button>
         </div>
         <div id="layers-pane" hidden>
           <ol class="layers" id="layers"></ol>
-          <p class="muted small pad">Drag to reorder. Double-click a name to rename. Hidden layers are not exported. Locked layers can't be clicked on the canvas.</p>
+          <p class="muted small pad">Sıralamak için sürükle. Adını değiştirmek için çift tıkla. Gizli katmanlar dışa aktarılmaz. Kilitli katmanlara tuvalde tıklanamaz.</p>
         </div>
         <div id="design-pane">
         <section class="block" id="sel-block">
-          <h2><span id="sel-title">Nothing selected</span></h2>
+          <h2><span id="sel-title">Seçim yok</span></h2>
           <div class="grid4">
             <label class="num"><span>X</span><input id="f-x" type="number" /></label>
             <label class="num"><span>Y</span><input id="f-y" type="number" /></label>
-            <label class="num"><span>W</span><input id="f-w" type="number" min="1" /></label>
-            <label class="num"><span>H</span><input id="f-h" type="number" min="1" /></label>
-            <label class="num" title="Rotation in degrees"><span>↻</span><input id="f-rot" type="number" step="15" /></label>
-            <label class="check ratio" title="Keep width and height in proportion when you type a new size"><input id="f-ratio" type="checkbox" checked /><span>Keep ratio</span></label>
+            <label class="num"><span>En</span><input id="f-w" type="number" min="1" /></label>
+            <label class="num"><span>Boy</span><input id="f-h" type="number" min="1" /></label>
+            <label class="num" title="Derece cinsinden döndürme"><span>↻</span><input id="f-rot" type="number" step="15" /></label>
+            <label class="check ratio" title="Yeni boyut yazınca genişlik ve yüksekliği orantılı tut"><input id="f-ratio" type="checkbox" checked /><span>Oranı koru</span></label>
           </div>
           <div class="row">
-            <button class="icon-btn" data-cmd="rotate-ccw" title="Rotate −15°" data-icon="rotateCcw"></button>
-            <button class="icon-btn" data-cmd="rotate-cw" title="Rotate +15°" data-icon="rotateCw"></button>
-            <button class="icon-btn" data-cmd="flip-h" title="Flip horizontal" data-icon="flipH"></button>
-            <button class="icon-btn" data-cmd="flip-v" title="Flip vertical" data-icon="flipV"></button>
-            <label class="opacity" title="Opacity"><span>Opacity</span><input id="f-opacity" type="range" min="0" max="1" step="0.01" /></label>
+            <button class="icon-btn" data-cmd="rotate-ccw" title="−15° döndür" data-icon="rotateCcw"></button>
+            <button class="icon-btn" data-cmd="rotate-cw" title="+15° döndür" data-icon="rotateCw"></button>
+            <button class="icon-btn" data-cmd="flip-h" title="Yatay çevir" data-icon="flipH"></button>
+            <button class="icon-btn" data-cmd="flip-v" title="Dikey çevir" data-icon="flipV"></button>
+            <label class="opacity" title="Saydamlık"><span>Saydamlık</span><input id="f-opacity" type="range" min="0" max="1" step="0.01" /></label>
           </div>
         </section>
 
         <section class="block" id="text-block" hidden>
-          <h2>Text <small id="text-scope">new text</small></h2>
-          <select id="t-font" class="select" aria-label="Font"></select>
+          <h2>Metin <small id="text-scope">yeni metin</small></h2>
+          <select id="t-font" class="select" aria-label="Yazı tipi"></select>
           <div class="grid2">
-            <select id="t-weight" class="select" aria-label="Weight"></select>
-            <label class="num"><span>Size</span><input id="t-size" type="number" min="8" step="8" /></label>
+            <select id="t-weight" class="select" aria-label="Kalınlık"></select>
+            <label class="num"><span>Boyut</span><input id="t-size" type="number" min="8" step="8" /></label>
           </div>
           <div class="seg" id="t-align">
-            <button data-v="left">Left</button><button data-v="center">Centre</button><button data-v="right">Right</button>
+            <button data-v="left">Sol</button><button data-v="center">Orta</button><button data-v="right">Sağ</button>
           </div>
           <div class="grid2">
-            <label class="num" title="Letter spacing in 1/1000 em"><span>Spacing</span><input id="t-spacing" type="number" step="10" /></label>
-            <label class="num" title="Line height, times the size"><span>Line</span><input id="t-line" type="number" step="0.05" min="0.5" /></label>
+            <label class="num" title="Harf aralığı (1/1000 em)"><span>Aralık</span><input id="t-spacing" type="number" step="10" /></label>
+            <label class="num" title="Satır yüksekliği, boyutun katı olarak"><span>Satır</span><input id="t-line" type="number" step="0.05" min="0.5" /></label>
           </div>
           <div class="row">
-            <label class="btn small" title="Use your own .ttf, .otf or .woff font">Upload font<input id="t-upload" type="file" accept=".ttf,.otf,.woff,font/ttf,font/otf,font/woff" hidden /></label>
-            <button class="btn small" id="t-convert" title="Turn the text into a plain shape so you can edit its points">Convert to shape</button>
+            <label class="btn small" title="Kendi .ttf, .otf veya .woff yazı tipini kullan">Yazı tipi yükle<input id="t-upload" type="file" accept=".ttf,.otf,.woff,font/ttf,font/otf,font/woff" hidden /></label>
+            <button class="btn small" id="t-convert" title="Noktalarını düzenleyebilmek için metni düz şekle çevir">Şekle çevir</button>
           </div>
         </section>
 
         <section class="block">
-          <h2>Fill <small id="fill-scope">new shapes</small></h2>
+          <h2>Dolgu <small id="fill-scope">yeni şekiller</small></h2>
           <div id="fill"></div>
         </section>
 
         <section class="block">
-          <h2>Stroke</h2>
+          <h2>Kontur</h2>
           <div class="row">
-            <label class="check"><input id="s-on" type="checkbox" /><span>On</span></label>
+            <label class="check"><input id="s-on" type="checkbox" /><span>Açık</span></label>
             <span class="color"><input id="s-color" type="color" /><input id="s-hex" class="hex" spellcheck="false" maxlength="7" /></span>
-            <label class="num small"><span>W</span><input id="s-width" type="number" min="0" /></label>
+            <label class="num small"><span>K</span><input id="s-width" type="number" min="0" /></label>
           </div>
         </section>
 
         <section class="block">
-          <h2>Combine <small>2+ shapes</small></h2>
+          <h2>Birleştir <small>2+ şekil</small></h2>
           <div class="ops">
-            <button data-cmd="unite" title="Union: merge into one shape"><i data-icon="unite"></i>Union</button>
-            <button data-cmd="subtract" title="Subtract the upper shapes from the bottom one"><i data-icon="subtract"></i>Subtract</button>
-            <button data-cmd="intersect" title="Keep only the overlap"><i data-icon="intersect"></i>Intersect</button>
-            <button data-cmd="exclude" title="Remove the overlap"><i data-icon="exclude"></i>Exclude</button>
+            <button data-cmd="unite" title="Birleşim: tek şekilde birleştir"><i data-icon="unite"></i>Birleşim</button>
+            <button data-cmd="subtract" title="Üstteki şekilleri alttakinden çıkar"><i data-icon="subtract"></i>Çıkar</button>
+            <button data-cmd="intersect" title="Sadece kesişen kısmı tut"><i data-icon="intersect"></i>Kesişim</button>
+            <button data-cmd="exclude" title="Kesişen kısmı sil"><i data-icon="exclude"></i>Dışla</button>
           </div>
         </section>
 
         <section class="block">
-          <h2>Arrange</h2>
+          <h2>Düzenle</h2>
           <div class="row">
-            <button class="icon-btn" data-cmd="align-left" title="Align left" data-icon="alignLeft"></button>
-            <button class="icon-btn" data-cmd="align-hcenter" title="Align centre" data-icon="alignH"></button>
-            <button class="icon-btn" data-cmd="align-right" title="Align right" data-icon="alignRight"></button>
-            <button class="icon-btn" data-cmd="align-top" title="Align top" data-icon="alignTop"></button>
-            <button class="icon-btn" data-cmd="align-vcenter" title="Align middle" data-icon="alignV"></button>
-            <button class="icon-btn" data-cmd="align-bottom" title="Align bottom" data-icon="alignBottom"></button>
+            <button class="icon-btn" data-cmd="align-left" title="Sola hizala" data-icon="alignLeft"></button>
+            <button class="icon-btn" data-cmd="align-hcenter" title="Yatay ortala" data-icon="alignH"></button>
+            <button class="icon-btn" data-cmd="align-right" title="Sağa hizala" data-icon="alignRight"></button>
+            <button class="icon-btn" data-cmd="align-top" title="Üste hizala" data-icon="alignTop"></button>
+            <button class="icon-btn" data-cmd="align-vcenter" title="Dikey ortala" data-icon="alignV"></button>
+            <button class="icon-btn" data-cmd="align-bottom" title="Alta hizala" data-icon="alignBottom"></button>
           </div>
           <div class="row wrap">
-            <button class="btn small" data-cmd="front" title="Bring to front">Front</button>
-            <button class="btn small" data-cmd="forward" title="Bring forward">Forward</button>
-            <button class="btn small" data-cmd="backward" title="Send backward">Backward</button>
-            <button class="btn small" data-cmd="back" title="Send to back">Back</button>
+            <button class="btn small" data-cmd="front" title="En öne getir">En öne</button>
+            <button class="btn small" data-cmd="forward" title="Bir öne getir">Öne</button>
+            <button class="btn small" data-cmd="backward" title="Bir arkaya gönder">Arkaya</button>
+            <button class="btn small" data-cmd="back" title="En arkaya gönder">En arkaya</button>
           </div>
           <div class="row wrap">
-            <button class="btn small" data-cmd="group" title="Group (⌘G)">Group</button>
-            <button class="btn small" data-cmd="ungroup" title="Ungroup (⇧⌘G)">Ungroup</button>
-            <button class="btn small" data-cmd="duplicate" title="Duplicate (⌘D)">Duplicate</button>
-            <button class="btn small danger" data-cmd="delete" title="Delete (⌫)">Delete</button>
+            <button class="btn small" data-cmd="group" title="Grupla (Ctrl+G)">Grupla</button>
+            <button class="btn small" data-cmd="ungroup" title="Grubu çöz (Ctrl+Shift+G)">Grubu çöz</button>
+            <button class="btn small" data-cmd="duplicate" title="Çoğalt (Ctrl+D)">Çoğalt</button>
+            <button class="btn small danger" data-cmd="delete" title="Sil (Delete)">Sil</button>
           </div>
         </section>
 
         <section class="block">
-          <h2>Shape tools</h2>
+          <h2>Şekil araçları</h2>
           <div class="grid2">
-            <label class="num"><span>Radius</span><input id="d-radius" type="number" min="0" title="Corner radius for new rectangles" /></label>
-            <label class="num"><span>Sides</span><input id="d-sides" type="number" min="3" max="64" title="Sides for polygons, points for stars" /></label>
+            <label class="num"><span>Köşe</span><input id="d-radius" type="number" min="0" title="Yeni dikdörtgenlerin köşe yuvarlaklığı" /></label>
+            <label class="num"><span>Kenar</span><input id="d-sides" type="number" min="3" max="64" title="Çokgenlerde kenar, yıldızlarda uç sayısı" /></label>
           </div>
         </section>
 
         <section class="block">
-          <h2>Background</h2>
-          <label class="check"><input id="bg-on" type="checkbox" /><span>Fill the artboard</span></label>
+          <h2>Arka plan</h2>
+          <label class="check"><input id="bg-on" type="checkbox" /><span>Çalışma alanını doldur</span></label>
           <div id="bg-fill"></div>
-          <h3>Guides</h3>
+          <h3>Kılavuzlar</h3>
           <div class="row wrap">
-            <label class="check"><input id="g-ios" type="checkbox" /><span>iOS mask</span></label>
-            <label class="check"><input id="g-android" type="checkbox" /><span>Android safe zone</span></label>
-            <label class="check"><input id="g-center" type="checkbox" /><span>Centre</span></label>
+            <label class="check"><input id="g-ios" type="checkbox" /><span>iOS maskesi</span></label>
+            <label class="check"><input id="g-android" type="checkbox" /><span>Android güvenli alanı</span></label>
+            <label class="check"><input id="g-center" type="checkbox" /><span>Merkez</span></label>
           </div>
         </section>
 
@@ -233,149 +237,149 @@
 
     <dialog id="export-dialog">
       <form method="dialog">
-        <h2>Export icon set</h2>
-        <p class="muted">One ZIP with every size, ready to drop into your project.</p>
-        <label class="field"><span>App name</span><input id="x-name" value="My App" /></label>
-        <label class="check big"><input id="x-ios" type="checkbox" checked /><span><b>iOS</b> AppIcon.appiconset for Xcode</span></label>
-        <label class="check big"><input id="x-android" type="checkbox" checked /><span><b>Android</b> mipmaps, adaptive layers, Play Store 512</span></label>
-        <label class="check big"><input id="x-web" type="checkbox" checked /><span><b>Web</b> favicon.ico, PWA icons, manifest</span></label>
+        <h2>İkon setini dışa aktar</h2>
+        <p class="muted">Projene doğrudan koyabileceğin, tüm boyutları içeren tek bir ZIP.</p>
+        <label class="field"><span>Uygulama adı</span><input id="x-name" value="Uygulamam" /></label>
+        <label class="check big"><input id="x-ios" type="checkbox" checked /><span><b>iOS</b> Xcode için AppIcon.appiconset</span></label>
+        <label class="check big"><input id="x-android" type="checkbox" checked /><span><b>Android</b> mipmap’ler, uyarlanabilir katmanlar, Play Store 512</span></label>
+        <label class="check big"><input id="x-web" type="checkbox" checked /><span><b>Web</b> favicon.ico, PWA ikonları, manifest</span></label>
         <details class="more">
-          <summary>More options</summary>
-          <label class="check big"><input id="x-ios-variants" type="checkbox" /><span><b>iOS 18 dark and tinted</b> extra icons for dark and tinted home screens</span></label>
-          <label class="field"><span>Extra PNG sizes</span><input id="x-sizes" placeholder="e.g. 64, 128, 256" /></label>
-          <button type="button" class="btn small" id="x-copy-svg">Copy SVG code</button>
+          <summary>Diğer seçenekler</summary>
+          <label class="check big"><input id="x-ios-variants" type="checkbox" /><span><b>iOS 18 koyu ve renkli</b> koyu ve renklendirilmiş ana ekranlar için ek ikonlar</span></label>
+          <label class="field"><span>Ek PNG boyutları</span><input id="x-sizes" placeholder="örn. 64, 128, 256" /></label>
+          <button type="button" class="btn small" id="x-copy-svg">SVG kodunu kopyala</button>
         </details>
         <p class="muted" id="x-note"></p>
         <div class="actions">
-          <button value="cancel" class="btn ghost">Cancel</button>
-          <button id="x-go" value="default" class="btn primary">Download ZIP</button>
+          <button value="cancel" class="btn ghost">Vazgeç</button>
+          <button id="x-go" value="default" class="btn primary">ZIP indir</button>
         </div>
       </form>
     </dialog>
 
     <dialog id="template-dialog">
       <form method="dialog">
-        <h2 id="tpl-title">Start a new icon</h2>
-        <p class="muted" id="tpl-sub">Pick a starting point. You can change everything afterwards, and Undo brings back what you had.</p>
+        <h2 id="tpl-title">Yeni bir ikon başlat</h2>
+        <p class="muted" id="tpl-sub">Bir başlangıç noktası seç. Sonra her şeyi değiştirebilirsin; Geri al önceki hâlini getirir.</p>
         <div class="tpl-body">
-          <h3>Ready-made icons</h3>
+          <h3>Hazır ikonlar</h3>
           <div class="templates" id="templates-ready"></div>
-          <h3>Simple starting points</h3>
+          <h3>Basit başlangıçlar</h3>
           <div class="templates" id="templates-basic"></div>
         </div>
-        <div class="actions"><button value="cancel" class="btn ghost">Cancel</button></div>
+        <div class="actions"><button value="cancel" class="btn ghost">Vazgeç</button></div>
       </form>
     </dialog>
 
     <dialog id="device-dialog" class="device-dialog">
       <form method="dialog">
         <div class="device-head">
-          <h2>Preview on devices</h2>
+          <h2>Cihazlarda önizle</h2>
           <div class="seg" id="device-view">
-            <button type="button" data-v="iphone">iPhone</button><button type="button" data-v="android">Android</button><button type="button" data-v="web">Web</button><button type="button" data-v="stores">App stores</button>
+            <button type="button" data-v="iphone">iPhone</button><button type="button" data-v="android">Android</button><button type="button" data-v="web">Web</button><button type="button" data-v="stores">Mağazalar</button>
           </div>
-          <label class="field inline"><span>App name</span><input id="device-name" value="My App" maxlength="24" /></label>
-          <div class="seg" id="device-theme"><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div>
+          <label class="field inline"><span>Uygulama adı</span><input id="device-name" value="Uygulamam" maxlength="24" /></label>
+          <div class="seg" id="device-theme"><button type="button" data-v="light">Açık</button><button type="button" data-v="dark">Koyu</button></div>
         </div>
         <div class="device-stage" id="device-stage"></div>
-        <div class="actions"><span class="muted small">Previews update as you edit. The app name is also used when you export.</span><button value="cancel" class="btn primary">Done</button></div>
+        <div class="actions"><span class="muted small">Önizlemeler sen düzenledikçe güncellenir. Uygulama adı dışa aktarırken de kullanılır.</span><button value="cancel" class="btn primary">Tamam</button></div>
       </form>
     </dialog>
 
     <dialog id="ai-dialog" class="wide ai-dialog">
       <form method="dialog">
         <div class="icons-head">
-          <h2>AI icon assistant</h2>
-          <button type="button" class="btn small" id="ai-settings-btn"><i data-icon="gear"></i>AI settings</button>
+          <h2>Yapay zekâ ikon asistanı</h2>
+          <button type="button" class="btn small" id="ai-settings-btn"><i data-icon="gear"></i>YZ ayarları</button>
         </div>
         <div class="seg" id="ai-mode">
-          <button type="button" data-v="generate">Create a new icon</button><button type="button" data-v="edit">Change the current icon</button>
+          <button type="button" data-v="generate">Yeni ikon oluştur</button><button type="button" data-v="edit">Mevcut ikonu değiştir</button>
         </div>
-        <textarea id="ai-prompt" rows="3" placeholder="Describe the icon, e.g. a friendly cloud with a lightning bolt, blue gradient"></textarea>
+        <textarea id="ai-prompt" rows="3" placeholder="İkonu tarif et, örn. şimşekli sevimli bir bulut, mavi geçişli"></textarea>
         <div class="chips" id="ai-examples"></div>
         <div class="row ai-go-row">
-          <button type="button" class="btn primary" id="ai-go">Generate</button>
+          <button type="button" class="btn primary" id="ai-go">Oluştur</button>
           <span class="muted small" id="ai-status" role="status"></span>
         </div>
         <div class="ai-result" id="ai-result" hidden>
-          <div id="ai-preview" class="ai-preview" role="img" aria-label="Preview of the AI result"></div>
+          <div id="ai-preview" class="ai-preview" role="img" aria-label="Yapay zekâ sonucunun önizlemesi"></div>
           <div class="ai-result-side">
-            <p class="muted small">Every part comes in as an editable shape. Undo brings back what you had.</p>
-            <button type="button" class="btn primary" id="ai-apply">Use this icon</button>
-            <button type="button" class="btn" id="ai-add" title="Keep the current icon and put this artwork on top">Add on top</button>
-            <button type="button" class="btn ghost" id="ai-retry">Try again</button>
+            <p class="muted small">Her parça düzenlenebilir şekil olarak gelir. Geri al önceki hâlini getirir.</p>
+            <button type="button" class="btn primary" id="ai-apply">Bu ikonu kullan</button>
+            <button type="button" class="btn" id="ai-add" title="Mevcut ikonu koru, bu çizimi üstüne ekle">Üstüne ekle</button>
+            <button type="button" class="btn ghost" id="ai-retry">Tekrar dene</button>
           </div>
         </div>
         <p class="muted small" id="ai-model-line"></p>
-        <div class="actions"><button value="cancel" class="btn ghost">Close</button></div>
+        <div class="actions"><button value="cancel" class="btn ghost">Kapat</button></div>
       </form>
     </dialog>
 
     <dialog id="ai-settings">
       <form method="dialog">
-        <h2>Connect an AI model</h2>
-        <p class="muted">Bring your own key. iconprism calls the provider straight from your browser. There is no iconprism server, and your key and prompts go nowhere else.</p>
-        <label class="field"><span>Provider</span><select id="ai-provider" class="select"></select></label>
+        <h2>Yapay zekâ modeli bağla</h2>
+        <p class="muted">Kendi anahtarını kullan. İCON sağlayıcıyı doğrudan bu bilgisayardan çağırır. İCON’un sunucusu yoktur; anahtarın ve istemlerin başka hiçbir yere gitmez.</p>
+        <label class="field"><span>Sağlayıcı</span><select id="ai-provider" class="select"></select></label>
         <p class="muted small" id="ai-provider-note"></p>
-        <label class="field" id="ai-base-field"><span>Base URL</span><input id="ai-base" spellcheck="false" autocomplete="off" /></label>
-        <label class="field" id="ai-key-field"><span>API key <a id="ai-key-link" target="_blank" rel="noopener">Get a key</a></span><input id="ai-key" type="password" spellcheck="false" autocomplete="off" /></label>
-        <label class="field"><span>Model</span><input id="ai-model" list="ai-models" spellcheck="false" autocomplete="off" placeholder="Press Load models, or type a model name" /><datalist id="ai-models"></datalist></label>
+        <label class="field" id="ai-base-field"><span>Temel adres (Base URL)</span><input id="ai-base" spellcheck="false" autocomplete="off" /></label>
+        <label class="field" id="ai-key-field"><span>API anahtarı <a id="ai-key-link" target="_blank" rel="noopener">Anahtar al</a></span><input id="ai-key" type="password" spellcheck="false" autocomplete="off" /></label>
+        <label class="field"><span>Model</span><input id="ai-model" list="ai-models" spellcheck="false" autocomplete="off" placeholder="Modelleri yükle’ye bas ya da model adını yaz" /><datalist id="ai-models"></datalist></label>
         <div class="row wrap">
-          <button type="button" class="btn small" id="ai-load-models">Load models</button>
-          <button type="button" class="btn small" id="ai-test" title="Sends one tiny request; your provider may charge a fraction of a cent">Test connection</button>
+          <button type="button" class="btn small" id="ai-load-models">Modelleri yükle</button>
+          <button type="button" class="btn small" id="ai-test" title="Çok küçük bir istek gönderir; sağlayıcın kuruşun çok altında bir ücret alabilir">Bağlantıyı dene</button>
           <span class="muted small" id="ai-test-status" role="status"></span>
         </div>
-        <label class="check"><input type="checkbox" id="ai-remember" /><span>Remember the key on this device</span></label>
-        <p class="muted small">Off: the key is forgotten when you close this tab. On: it stays in this browser's storage, where anyone using this browser profile could read it. Requests are billed to your account by your provider.</p>
-        <div class="actions"><button value="cancel" class="btn ghost">Cancel</button><button id="ai-save" value="default" class="btn primary">Save</button></div>
+        <label class="check"><input type="checkbox" id="ai-remember" /><span>Anahtarı bu cihazda hatırla</span></label>
+        <p class="muted small">Kapalı: sekmeyi kapatınca anahtar unutulur. Açık: bu tarayıcının depolamasında kalır; bu tarayıcı profilini kullanan herkes okuyabilir. İstekler sağlayıcın tarafından senin hesabına faturalanır.</p>
+        <div class="actions"><button value="cancel" class="btn ghost">Vazgeç</button><button id="ai-save" value="default" class="btn primary">Kaydet</button></div>
       </form>
     </dialog>
 
     <dialog id="icons-dialog" class="wide icons-dialog">
       <form method="dialog">
         <div class="icons-head">
-          <h2>Add an icon</h2>
-          <span class="color" title="Icon colour"><input type="color" id="icon-color" value="#ffffff" /><input class="hex" id="icon-hex" value="#FFFFFF" spellcheck="false" maxlength="7" /></span>
+          <h2>İkon ekle</h2>
+          <span class="color" title="İkon rengi"><input type="color" id="icon-color" value="#ffffff" /><input class="hex" id="icon-hex" value="#FFFFFF" spellcheck="false" maxlength="7" /></span>
         </div>
-        <input id="icon-search" class="search" type="search" placeholder="Search 1,500 icons: heart, money, camera, chat…" autocomplete="off" />
+        <input id="icon-search" class="search" type="search" placeholder="1.500 ikonda ara: kalp, para, kamera, sohbet…" autocomplete="off" />
         <div class="row wrap">
           <div class="seg" id="icon-weight"></div>
         </div>
         <div class="chips" id="icon-cats"></div>
-        <div class="icon-grid" id="icon-grid" role="listbox" aria-label="Icons"></div>
-        <p class="muted small">Click an icon to add it in the middle of the artboard. Shift+click adds it and keeps this open. Icons are filled shapes, so you can recolour them, combine them with Union or Subtract, and edit their points. Icons by <a href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor</a> (MIT).</p>
-        <div class="actions"><button value="cancel" class="btn ghost">Close</button></div>
+        <div class="icon-grid" id="icon-grid" role="listbox" aria-label="İkonlar"></div>
+        <p class="muted small">Bir ikona tıklayınca çalışma alanının ortasına eklenir. Shift+tıklama ekler ve bu pencereyi açık tutar. İkonlar dolgulu şekillerdir; rengini değiştirebilir, Birleşim veya Çıkar ile birleştirebilir, noktalarını düzenleyebilirsin. İkonlar: <a href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor</a> (MIT).</p>
+        <div class="actions"><button value="cancel" class="btn ghost">Kapat</button></div>
       </form>
     </dialog>
 
     <dialog id="help-dialog" class="wide">
       <form method="dialog">
-        <h2>How iconprism works</h2>
+        <h2>İCON nasıl çalışır</h2>
         <ol class="steps">
-          <li><b>Draw.</b> Pick a tool on the left (rectangle, circle, star, pen, text) and drag on the artboard. To trace a sketch or logo, add it with <i>Reference image</i> in the top bar.</li>
-          <li><b>Style.</b> Select a shape and change its colour, gradient and outline in the panel on the right.</li>
-          <li><b>Combine.</b> Select two or more shapes (Shift+click) and use Union, Subtract, Intersect or Exclude to build new shapes.</li>
-          <li><b>Check.</b> Keep important parts inside the dashed guides. The previews show how phones will crop your icon.</li>
-          <li><b>Export.</b> Press <i>Export icon set</i> to download every size for iOS, Android and the web in one ZIP.</li>
+          <li><b>Çiz.</b> Soldan bir araç seç (dikdörtgen, daire, yıldız, kalem, metin) ve çalışma alanında sürükle. Bir eskiz ya da logonun üzerinden çizmek için onu üst çubuktaki <i>Referans resim</i> ile ekle.</li>
+          <li><b>Biçimlendir.</b> Bir şekil seç; rengini, geçişini ve konturunu sağdaki panelden değiştir.</li>
+          <li><b>Birleştir.</b> İki veya daha fazla şekil seç (Shift+tıklama), Birleşim, Çıkar, Kesişim veya Dışla ile yeni şekiller oluştur.</li>
+          <li><b>Kontrol et.</b> Önemli kısımları kesikli kılavuzların içinde tut. Önizlemeler telefonların ikonunu nasıl kırpacağını gösterir.</li>
+          <li><b>Dışa aktar.</b> iOS, Android ve web için tüm boyutları tek ZIP olarak indirmek için <i>İkon setini dışa aktar</i>’a bas.</li>
         </ol>
-        <h3>Shortcuts</h3>
+        <h3>Kısayollar</h3>
         <div class="keys">
-          <span><kbd>V</kbd> Select</span><span><kbd>A</kbd> Edit points</span><span><kbd>R</kbd> Rectangle</span><span><kbd>O</kbd> Ellipse</span>
-          <span><kbd>Y</kbd> Polygon</span><span><kbd>S</kbd> Star</span><span><kbd>L</kbd> Line</span><span><kbd>P</kbd> Pen</span>
-          <span><kbd>T</kbd> Text</span><span><kbd>⌘Z</kbd> Undo</span><span><kbd>⇧⌘Z</kbd> Redo</span><span><kbd>⌘D</kbd> Duplicate</span>
-          <span><kbd>⌘G</kbd> Group</span><span><kbd>⇧⌘G</kbd> Ungroup</span><span><kbd>⌘C</kbd> <kbd>⌘V</kbd> Copy, paste</span><span><kbd>⌘A</kbd> Select all</span>
-          <span><kbd>⌫</kbd> Delete</span><span><kbd>Arrows</kbd> Nudge (⇧ ×10)</span><span><kbd>Space</kbd> + drag Pan</span><span><kbd>⌘</kbd> + scroll Zoom</span>
-          <span><kbd>⇧1</kbd> Fit</span><span><kbd>Enter</kbd> Edit text</span><span><kbd>Esc</kbd> Cancel, deselect</span><span><kbd>?</kbd> This help</span>
+          <span><kbd>V</kbd> Seç</span><span><kbd>A</kbd> Nokta düzenle</span><span><kbd>R</kbd> Dikdörtgen</span><span><kbd>O</kbd> Elips</span>
+          <span><kbd>Y</kbd> Çokgen</span><span><kbd>S</kbd> Yıldız</span><span><kbd>L</kbd> Çizgi</span><span><kbd>P</kbd> Kalem</span>
+          <span><kbd>T</kbd> Metin</span><span><kbd>Ctrl+Z</kbd> Geri al</span><span><kbd>Ctrl+Shift+Z</kbd> Yinele</span><span><kbd>Ctrl+D</kbd> Çoğalt</span>
+          <span><kbd>Ctrl+G</kbd> Grupla</span><span><kbd>Ctrl+Shift+G</kbd> Grubu çöz</span><span><kbd>Ctrl+C</kbd> <kbd>Ctrl+V</kbd> Kopyala, yapıştır</span><span><kbd>Ctrl+A</kbd> Tümünü seç</span>
+          <span><kbd>Delete</kbd> Sil</span><span><kbd>Oklar</kbd> Kaydır (Shift ×10)</span><span><kbd>Boşluk</kbd> + sürükle: Gezin</span><span><kbd>Ctrl</kbd> + tekerlek: Yakınlaştır</span>
+          <span><kbd>Shift+1</kbd> Sığdır</span><span><kbd>Enter</kbd> Metni düzenle</span><span><kbd>Esc</kbd> Vazgeç, seçimi kaldır</span><span><kbd>?</kbd> Bu yardım</span>
         </div>
-        <h3>While dragging</h3>
+        <h3>Sürüklerken</h3>
         <ul class="tips">
-          <li><kbd>Shift</kbd> keeps squares, circles and 45° lines, and keeps proportions when resizing.</li>
-          <li><kbd>Alt</kbd> draws from the centre. In Edit points it moves one curve handle on its own.</li>
-          <li><kbd>⌘</kbd> or <kbd>Ctrl</kbd> turns snapping off for that drag.</li>
-          <li>Double-click a shape to edit its points, or text to change the words.</li>
+          <li><kbd>Shift</kbd> kare, daire ve 45° çizgi çizdirir; boyutlandırırken oranı korur.</li>
+          <li><kbd>Alt</kbd> merkezden çizer. Nokta düzenlemede tek bir eğri tutamacını ayrı taşır.</li>
+          <li><kbd>Ctrl</kbd> o sürükleme için yapışmayı kapatır.</li>
+          <li>Noktalarını düzenlemek için şekle, yazıyı değiştirmek için metne çift tıkla.</li>
         </ul>
-        <p class="muted small">On Windows and Linux, use Ctrl in place of ⌘.</p>
-        <div class="actions"><button value="cancel" class="btn primary">Got it</button></div>
+        <p class="muted small">Mac’te Ctrl yerine ⌘ kullan.</p>
+        <div class="actions"><button value="cancel" class="btn primary">Anladım</button></div>
       </form>
     </dialog>
 

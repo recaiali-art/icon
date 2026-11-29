@@ -30,7 +30,7 @@ const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 /** Neutral stand-ins for other apps, so the user's icon is judged next to something. */
 const FILLER = ['#ff8a65', '#4fc3f7', '#81c784', '#ffd54f', '#ba68c8', '#4db6ac', '#f06292', '#9575cd', '#aed581', '#64b5f6', '#ffb74d', '#e57373', '#7986cb', '#4dd0e1', '#a1887f', '#90a4ae'];
-const FILLER_NAMES = ['Photos', 'Weather', 'Maps', 'Notes', 'Music', 'Health', 'Camera', 'Wallet', 'Books', 'Mail', 'Clock', 'News', 'Files', 'Tips', 'Store', 'Settings'];
+const FILLER_NAMES = ['Fotoğraflar', 'Hava', 'Haritalar', 'Notlar', 'Müzik', 'Sağlık', 'Kamera', 'Cüzdan', 'Kitaplar', 'Posta', 'Saat', 'Haberler', 'Dosyalar', 'İpuçları', 'Mağaza', 'Ayarlar'];
 
 function filler(i: number, shape: string, size: number) {
   const c = FILLER[i % FILLER.length];
@@ -60,40 +60,40 @@ function android(p: PreviewImages, name: string, theme: Theme) {
 
 function shapes(p: PreviewImages) {
   const one = (img: string, cls: string, label: string) => `<figure><img class="dv-icon ${cls}" style="--s:72px" src="${img}" alt=""/><figcaption>${label}</figcaption></figure>`;
-  return `<div class="dv-card dv-shapes"><h4>Android launchers crop differently</h4><div>${one(p.circle, 'sq-circle', 'Circle')}${one(p.squircle, 'sq-squircle', 'Squircle')}${one(p.rounded, 'sq-rounded', 'Rounded square')}${one(p.ios, 'sq-ios', 'iOS')}</div><p>Keep the important part inside the dashed Android guide so every shape shows it.</p></div>`;
+  return `<div class="dv-card dv-shapes"><h4>Android başlatıcıları farklı kırpar</h4><div>${one(p.circle, 'sq-circle', 'Daire')}${one(p.squircle, 'sq-squircle', 'Yumuşak kare')}${one(p.rounded, 'sq-rounded', 'Yuvarlak köşeli kare')}${one(p.ios, 'sq-ios', 'iOS')}</div><p>Her biçimde görünsün diye önemli kısmı kesikli Android kılavuzunun içinde tut.</p></div>`;
 }
 
 function web(p: PreviewImages, name: string) {
   return `<div class="dv-browser">
     <div class="dv-tabs">
-      <span class="dv-tab"><span class="dv-fav dv-fake-fav"></span>Inbox</span>
+      <span class="dv-tab"><span class="dv-fav dv-fake-fav"></span>Gelen kutusu</span>
       <span class="dv-tab on"><img class="dv-fav" src="${p.favicon}" alt=""/>${esc(name)}<i>×</i></span>
-      <span class="dv-tab"><span class="dv-fav dv-fake-fav b"></span>Docs</span>
+      <span class="dv-tab"><span class="dv-fav dv-fake-fav b"></span>Belgeler</span>
     </div>
     <div class="dv-url"><span>https://${esc(name.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'myapp')}.app</span></div>
-    <div class="dv-page"><div class="dv-bookmarks"><span><img src="${p.favicon}" alt=""/>${esc(name)}</span><span><i></i>Calendar</span><span><i class="b"></i>Notes</span></div></div>
+    <div class="dv-page"><div class="dv-bookmarks"><span><img src="${p.favicon}" alt=""/>${esc(name)}</span><span><i></i>Takvim</span><span><i class="b"></i>Notlar</span></div></div>
   </div>
-  <div class="dv-card dv-notif"><img src="${p.ios}" alt=""/><div><b>${esc(name)}</b><span>Your order is on the way and arrives today.</span></div><small>now</small></div>`;
+  <div class="dv-card dv-notif"><img src="${p.ios}" alt=""/><div><b>${esc(name)}</b><span>Siparişin yolda, bugün geliyor.</span></div><small>şimdi</small></div>`;
 }
 
 function stores(p: PreviewImages, name: string) {
   return `<div class="dv-card dv-store">
     <img class="dv-icon sq-ios" style="--s:96px" src="${p.ios}" alt=""/>
-    <div><b>${esc(name)}</b><span>Made for everyday use</span><button type="button" tabindex="-1">Get</button></div>
+    <div><b>${esc(name)}</b><span>Her gün kullanmak için</span><button type="button" tabindex="-1">Al</button></div>
   </div>
   <div class="dv-card dv-store dv-play">
     <img class="dv-icon sq-rounded" style="--s:72px" src="${p.square}" alt=""/>
-    <div><b>${esc(name)}</b><span>Productivity · 4.8 ★</span><button type="button" tabindex="-1">Install</button></div>
+    <div><b>${esc(name)}</b><span>Verimlilik · 4,8 ★</span><button type="button" tabindex="-1">Yükle</button></div>
   </div>
   <div class="dv-card dv-search-results">
-    <div class="dv-sr"><img class="dv-icon sq-ios" style="--s:48px" src="${p.ios}" alt=""/><div><b>${esc(name)}</b><span>Top result</span></div></div>
-    <div class="dv-sr"><span class="dv-icon dv-fake sq-ios" style="--c:#4fc3f7;--s:48px"></span><div><b>Another app</b><span>Similar</span></div></div>
-    <div class="dv-sr"><span class="dv-icon dv-fake sq-ios" style="--c:#ffb74d;--s:48px"></span><div><b>One more app</b><span>Similar</span></div></div>
+    <div class="dv-sr"><img class="dv-icon sq-ios" style="--s:48px" src="${p.ios}" alt=""/><div><b>${esc(name)}</b><span>En iyi sonuç</span></div></div>
+    <div class="dv-sr"><span class="dv-icon dv-fake sq-ios" style="--c:#4fc3f7;--s:48px"></span><div><b>Başka bir uygulama</b><span>Benzer</span></div></div>
+    <div class="dv-sr"><span class="dv-icon dv-fake sq-ios" style="--c:#ffb74d;--s:48px"></span><div><b>Bir uygulama daha</b><span>Benzer</span></div></div>
   </div>`;
 }
 
 export function deviceHtml(view: DeviceView, p: PreviewImages, name: string, theme: Theme): string {
-  const n = name.trim() || 'My App';
+  const n = name.trim() || 'Uygulamam';
   switch (view) {
     case 'iphone':
       return `<div class="dv-row">${iphone(p, n, theme)}</div>`;

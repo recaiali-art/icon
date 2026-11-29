@@ -42,8 +42,8 @@ export const FONTS: FontInfo[] = [
 ];
 
 export const WEIGHT_NAMES: Record<number, string> = {
-  100: 'Thin', 200: 'Extra Light', 300: 'Light', 400: 'Regular', 500: 'Medium',
-  600: 'Semibold', 700: 'Bold', 800: 'Extra Bold', 900: 'Black',
+  100: 'İnce', 200: 'Çok Hafif', 300: 'Hafif', 400: 'Normal', 500: 'Orta',
+  600: 'Yarı Kalın', 700: 'Kalın', 800: 'Çok Kalın', 900: 'Ağır',
 };
 
 export const DEFAULT_TEXT: TextSpec = {
@@ -110,7 +110,7 @@ export function loadFont(id: string, weight: number): Promise<LoadedFont> {
   if (!p) {
     p = (async () => {
       const loader = FILES[`/node_modules/@fontsource/${id}/files/${id}-latin-${w}-normal.woff`];
-      if (!loader) throw new Error(id.startsWith('custom:') ? 'Upload this font again to edit the text.' : `Font ${id} is not available.`);
+      if (!loader) throw new Error(id.startsWith('custom:') ? 'Metni düzenlemek için bu yazı tipini yeniden yükle.' : `${id} yazı tipi kullanılamıyor.`);
       const buffer = await (await fetch(await loader())).arrayBuffer();
       const family = `ip-${id}-${w}`;
       const [font] = await Promise.all([parse(buffer), register(family, buffer.slice(0), w)]);
@@ -134,7 +134,7 @@ export async function addCustomFont(file: File): Promise<string> {
   if (custom.has(id)) return id;
   const family = `ip-custom-${customCount++}`;
   await register(family, buffer.slice(0), weight);
-  custom.set(id, { id, name: `${name} (uploaded)`, weights: [weight] });
+  custom.set(id, { id, name: `${name} (yüklendi)`, weights: [weight] });
   cache.set(`${id}:${weight}`, Promise.resolve({ font, family }));
   return id;
 }
