@@ -835,7 +835,7 @@ async function renderIcons() {
 let searchTimer = 0;
 iconSearch.addEventListener('input', () => {
   clearTimeout(searchTimer);
-  searchTimer = window.setTimeout(() => { iconLimit = PAGE; renderIconSource(); }, 120);
+  searchTimer = window.setTimeout(() => { iconLimit = PAGE; libLimit = LIB_PAGE; renderIconSource(); }, 120);
 });
 $('icon-weight').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
@@ -1042,6 +1042,9 @@ let libSets: IconSet[] = [];
 let libItems: LibItem[] = [];
 let libEditing = false;
 const libSelected = new Set<string>();
+/** Büyük setlerde ikonlar parça parça çizilir; tablet yavaşlamasın. */
+const LIB_PAGE = 240;
+let libLimit = LIB_PAGE;
 const libThumbs = new Map<string, string>();
 
 function renderIconSource() {
@@ -1106,7 +1109,8 @@ async function renderLib() {
   for (const id of [...libSelected]) if (!libItems.some((i) => i.id === id)) libSelected.delete(id);
   $('lib-count').textContent = `${libSelected.size} seçili`;
   $('lib-move').innerHTML = '<option value="">Şuraya taşı…</option>' + libSets.filter((x) => x.id !== libSet).map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
-  const shown = filterItems(libItems, iconSearch.value);
+  const matched = filterItems(libItems, iconSearch.value);
+  const shown = matched.slice(0, libLimit);
   libGrid.classList.toggle('editing', libEditing);
   libGrid.innerHTML = shown.length
     ? shown
@@ -1114,7 +1118,10 @@ async function renderLib() {
           (it) => `<button type="button" class="ic lib-ic${libSelected.has(it.id) ? ' sel' : ''}" data-lib="${it.id}" title="${esc(it.name)}${it.kind === 'image' ? ' (resim: vektöre çevir)' : ''}" role="option">
             <img src="${libThumb(it)}" alt="" draggable="false">${it.kind === 'image' ? '<em>resim</em>' : ''}<span>${esc(it.name)}</span></button>`,
         )
-        .join('')
+        .join('') +
+      (matched.length > shown.length
+        ? `<button type="button" class="more-icons" id="lib-more">Daha fazla göster (${matched.length - shown.length} kaldı)</button>`
+        : '')
     : libItems.length
       ? `<p class="muted">“${esc(iconSearch.value)}” ile eşleşen ikon yok.</p>`
       : `<p class="muted lib-empty">${set ? 'Bu set boş.' : 'Kitaplığın boş.'} <b>Yükle</b> ile SVG, PNG ya da içi ikon dolu bir ZIP ekle.</p>`;
@@ -1135,6 +1142,7 @@ $('lib-sets').addEventListener('click', async (e) => {
   }
   libSet = v || null;
   libSelected.clear();
+  libLimit = LIB_PAGE;
   renderLib();
 });
 
@@ -1163,6 +1171,7 @@ $<HTMLInputElement>('lib-upload').addEventListener('change', async (e) => {
 });
 
 libGrid.addEventListener('click', async (e) => {
+  if ((e.target as HTMLElement).closest('#lib-more')) { libLimit += LIB_PAGE; renderLib(); return; }
   const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-lib]');
   const it = libItems.find((x) => x.id === btn?.dataset.lib);
   if (!btn || !it) return;
