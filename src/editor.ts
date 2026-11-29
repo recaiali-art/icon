@@ -1908,7 +1908,7 @@ export class Editor {
     }
     const parts: string[] = [];
     if (part !== 'foreground' && this.background.enabled) parts.push(exported(this.bgLayer, 'bg'));
-    if (part !== 'background') parts.push(opts.effects === false ? exported(this.content, 'fg') : this.exportWithEffects(exported));
+    if (part !== 'background') parts.push(this.exportWithEffects(exported, opts.effects !== false));
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${ART}" height="${ART}" viewBox="0 0 ${ART} ${ART}">${parts.join('')}</svg>`;
   }
 
@@ -1916,15 +1916,21 @@ export class Editor {
    * Efektli öğelere geçici bir ad verilir (Paper bunu id olarak yazar), dışa aktarılan SVG'de
    * bu öğelere filtre bağlanır, sonra adlar geri alınır.
    */
-  private exportWithEffects(exported: (layer: paper.Layer, prefix: string) => string): string {
+  private exportWithEffects(exported: (layer: paper.Layer, prefix: string) => string, effects = true): string {
     const tagged: { item: paper.Item; name: string | null; id: string; fx: Effects }[] = [];
+    // Tuval önizlemesinin gölgesi: Paper bunu kendi filtresiyle dışa aktarır; geçici olarak kaldırılır.
+    const shadowed: paper.Item[] = [];
     const walk = (items: paper.Item[]) => {
       for (const it of items) {
         const fx = it.data?.fx as Effects | undefined;
-        if (fx && (fx.shadow || fx.inner || fx.glow) && it.visible) {
+        if (effects && fx && (fx.shadow || fx.inner || fx.glow) && it.visible) {
           const id = `icfx${tagged.length}`;
           tagged.push({ item: it, name: it.name, id, fx });
           it.name = id;
+        }
+        if (it.shadowColor) {
+          shadowed.push(it);
+          it.shadowColor = null as unknown as paper.Color;
         }
         if (it.children && !(it instanceof paper.CompoundPath)) walk(it.children);
       }
@@ -1935,6 +1941,7 @@ export class Editor {
       out = exported(this.content, 'fg');
     } finally {
       for (const t of tagged) t.item.name = t.name as string;
+      for (const it of shadowed) this.previewFx(it);
     }
     if (!tagged.length) return out;
     let defs = '';
